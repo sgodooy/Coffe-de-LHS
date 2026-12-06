@@ -169,7 +169,8 @@ details{margin:14px 0}summary{cursor:pointer;min-height:44px;display:flex;align-
   <h2>¿Para quién es este <span id="nItem"></span>?</h2>
   <input id="who" autocapitalize="words" placeholder="Nombre para el vaso" aria-label="Nombre para el vaso">
   <div class="vaso"><div class="mute">Muéstrale la pantalla: ¿así se escribe?</div><div class="show" id="whoShow"></div></div>
-  <div class="seg" style="grid-template-columns:1fr 2fr"><button type="button" data-act="whoNo">Cancelar</button><button type="button" class="pri" id="whoOk" data-act="whoOk">Agregar</button></div>
+  <div class="seg" style="grid-template-columns:1fr 1fr"><button type="button" data-act="whoNo">Cancelar</button><button type="button" data-act="whoSkip">Sin nombre</button><button type="button" class="pri" id="whoOk" data-act="whoOk" style="grid-column:1/-1;min-height:56px">Agregar</button></div>
+  <p class="mute">Si no alcanzas a preguntar, toca Sin nombre y en la barra lo escriben.</p>
 </form></div>
 
 <script>
@@ -215,7 +216,8 @@ function apply(ev,fresh){
  const o=orders.get(ev.id);
  if(ev.k==='o'){if(!o){orders.set(ev.id,{id:ev.id,no:++seq,name:ev.name,items:ev.items||[],ts:ev.ts,st:'nuevo',by:''});if(fresh&&booted)ding()}return}
  if(!o)return;
- if(ev.k==='tomar'){if(o.st==='nuevo'){o.st='prep';o.by=ev.by||'Alguien'}}
+ if(ev.k==='nombre'){if(ev.name)o.name=String(ev.name)}
+ else if(ev.k==='tomar'){if(o.st==='nuevo'){o.st='prep';o.by=ev.by||'Alguien'}}
  else if(ev.k==='soltar'){if(o.st==='prep'){o.st='nuevo';o.by=''}}
  else if(ev.k==='listo'){o.st='listo';o.doneBy=ev.by||'';o.doneTs=ev.ts}
  else if(ev.k==='volver'){if(o.st==='listo')o.st=o.by?'prep':'nuevo'}
@@ -261,7 +263,7 @@ const barItems=()=>S.cart.filter(c=>c.b);
 function addItem(name,p,b){if(b){askName(name,p);return}const c=S.cart.find(x=>x.name===name&&x.p===p&&!x.b);if(c)c.q++;else S.cart.push({name,p,q:1,b:false});save();renderAll()}
 let ask=null;
 function askName(name,p){ask={name,p};$('#nsheet').hidden=false;$('#nItem').textContent=name;$('#who').value='';$('#whoShow').textContent='';$('#whoOk').disabled=true;setTimeout(()=>$('#who').focus(),60)}
-function addNamed(){const w=$('#who').value.trim();if(!ask||!w)return;S.cart.push({name:ask.name,p:ask.p,q:1,b:true,who:w});ask=null;$('#nsheet').hidden=true;save();renderAll();if(!$('#sheet').hidden)renderSheet()}
+function addNamed(skip){const w=skip?'':$('#who').value.trim();if(!ask||(!w&&!skip))return;S.cart.push({name:ask.name,p:ask.p,q:1,b:true,who:w});ask=null;$('#nsheet').hidden=true;save();renderAll();if(!$('#sheet').hidden)renderSheet()}
 const unsent=()=>S.cart.filter(c=>c.b&&!c.oid);
 function sendCart(){const un=unsent();if(!un.length)return 0;un.forEach(c=>c.oid=rid());send({k:'o2',cups:un.map(c=>({id:c.oid,name:c.who,item:c.name}))});save();return un.length}
 function dropLines(ls){const ids=ls.filter(c=>c.oid).map(c=>c.oid);if(ids.length)send({k:'anular',ids})}
@@ -315,7 +317,7 @@ function renderSheet(){
  else if(pay.m==='f')box=`<label class="lbl" for="fname">¿Quién queda debiendo?</label><input id="fname" placeholder="Nombre" value="${esc(pay.name)}">`;
  else box=`<p class="note">Antes de registrar, revisa que llegó la transferencia por <b class="n">${fmt(t)}</b>.</p>`;
  $('#shIn').innerHTML=`<div class="shh"><h2>Cobrar</h2><span><button class="x" data-act="clear">Vaciar</button> <button data-act="close">Cerrar</button></span></div>
-  <div>${S.cart.map((c,i)=>`<div class="ln"><span>${c.q} × ${esc(c.name)}${c.who?` <b>· ${esc(c.who)}</b>`:''}${c.oid?' <span class="mute">✓ en barra</span>':''}</span><span class="n">${fmt(c.p*c.q)}</span><button data-act="minus" data-i="${i}" aria-label="Quitar uno">−</button><button data-act="plus" data-i="${i}" aria-label="Agregar uno">+</button></div>`).join('')}</div>
+  <div>${S.cart.map((c,i)=>`<div class="ln"><span>${c.q} × ${esc(c.name)}${c.b?(c.who?` <b>· ${esc(c.who)}</b>`:' <span class="mute">· sin nombre</span>'):''}${c.oid?' <span class="mute">✓ en barra</span>':''}</span><span class="n">${fmt(c.p*c.q)}</span><button data-act="minus" data-i="${i}" aria-label="Quitar uno">−</button><button data-act="plus" data-i="${i}" aria-label="Agregar uno">+</button></div>`).join('')}</div>
   <div class="ttl"><span>Total</span><span class="n">${fmt(t)}</span></div>
   <div class="seg">${Object.entries(ML).map(([k,l])=>`<button data-act="m" data-m="${k}" class="${pay.m===k?'on':''}">${l}</button>`).join('')}</div>
   ${box}<div id="vbox"></div><button class="go" id="go" data-act="reg">${unsent().length?'Registrar y enviar a la barra':'Registrar venta'}</button>`;
@@ -385,10 +387,11 @@ function card(o,ro){
   else if(o.st==='prep')acts=`<div class="acts"><button class="done" data-act="listo" data-id="${o.id}" ${wait('listo')?'disabled':''}>${wait('listo')?'Enviando…':'Listo, entregado ✓'}</button><button data-act="soltar" data-id="${o.id}">Soltar</button></div>`;
   else acts=`<div class="acts"><button class="one" data-act="volver" data-id="${o.id}">Deshacer listo</button></div>`;
  }
- return `<div class="card ${o.st}"><div class="meta"><span class="n">#${o.no}</span><span>${ago(o.ts)}</span></div><div class="nm">${esc(o.name)}</div>${items}${o.st==='prep'?`<div class="who">Lo está preparando ${esc(o.by)}</div>`:''}${o.st==='listo'?`<div class="mute">Listo${o.doneBy?' · '+esc(o.doneBy):''}</div>`:''}${acts}</div>`;
+ return `<div class="card ${o.st}"><div class="meta"><span class="n">#${o.no}</span><span>${ago(o.ts)}</span></div>${o.name?`<div class="nm">${esc(o.name)}</div>`:`<div class="nm" style="color:var(--mute)">Sin nombre</div>${ro?'':`<div class="acts"><input id="nm-${esc(o.id)}" placeholder="Pregúntalo y escríbelo" aria-label="Nombre para el vaso"><button data-act="setName" data-id="${esc(o.id)}" ${pendingAct.has(o.id+'nombre')?'disabled':''}>Poner</button></div>`}`}${items}${o.st==='prep'?`<div class="who">Lo está preparando ${esc(o.by)}</div>`:''}${o.st==='listo'?`<div class="mute">Listo${o.doneBy?' · '+esc(o.doneBy):''}</div>`:''}${acts}</div>`;
 }
 function renderBarra(){
  if(tab!=='barra')return;
+ const keep={};document.querySelectorAll('[id^="nm-"]').forEach(x=>{keep[x.id]=x.value});const foc=document.activeElement&&document.activeElement.id;
  const ro=mode==='caja',all=[...orders.values()];
  $('#barHead').hidden=ro;
  const nw=all.filter(o=>o.st==='nuevo'),pr=all.filter(o=>o.st==='prep'),dn=all.filter(o=>o.st==='listo').reverse().slice(0,20);
@@ -396,6 +399,8 @@ function renderBarra(){
  $('#cNew').innerHTML=nw.length?nw.map(o=>card(o,ro)).join(''):`<div class="empty">${connected?'No hay pedidos nuevos.':'Conectando con la caja…'}</div>`;
  $('#cPrep').innerHTML=pr.length?pr.map(o=>card(o,ro)).join(''):'<div class="empty">Nadie está preparando nada.</div>';
  $('#cDone').innerHTML=dn.map(o=>card(o,ro)).join('');
+ for(const k in keep){const x=document.getElementById(k);if(x)x.value=keep[k]}
+ if(foc&&foc.startsWith('nm-')){const x=document.getElementById(foc);if(x)x.focus()}
  if(document.activeElement!==$('#me'))$('#me').value=me;
  $('#soundB').textContent=soundOn?'Sonido activado':'Activar sonido';
 }
@@ -414,6 +419,8 @@ document.addEventListener('click',e=>{
  else if(a==='clear'){dropLines(S.cart);S.cart=[];save();$('#sheet').hidden=true;renderAll()}
  else if(a==='sendBar'){const n=sendCart();renderAll();if(n)toast(`${n} bebida${n>1?'s':''} enviada${n>1?'s':''} a la barra. Ahora cobra.`,false)}
  else if(a==='whoOk')addNamed();
+ else if(a==='whoSkip')addNamed(true);
+ else if(a==='setName'){const inp=document.getElementById('nm-'+i),v=inp&&inp.value.trim();if(v){pendingAct.add(i+'nombre');send({k:'nombre',id:i,name:v});renderAll()}}
  else if(a==='whoNo'){ask=null;$('#nsheet').hidden=true}
  else if(a==='open'){$('#sheet').hidden=false;renderSheet()}
  else if(a==='close')$('#sheet').hidden=true;
