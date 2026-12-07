@@ -283,7 +283,7 @@ const barItems=()=>S.cart.filter(c=>c.b);
 function addItem(name,p,b){if(b){askName(name,p);return}const c=S.cart.find(x=>x.name===name&&x.p===p&&!x.b);if(c)c.q++;else S.cart.push({name,p,q:1,b:false});save();renderAll()}
 let ask=null;
 function askName(name,p){ask={name,p};$('#nsheet').hidden=false;$('#nItem').textContent=name;$('#who').value='';$('#whoShow').textContent='';$('#whoOk').disabled=true;setTimeout(()=>$('#who').focus(),60)}
-function addNamed(skip){const w=skip?'':$('#who').value.trim();if(!ask||(!w&&!skip))return;S.cart.push({name:ask.name,p:ask.p,q:1,b:true,who:w});ask=null;$('#nsheet').hidden=true;save();renderAll();if(!$('#sheet').hidden)renderSheet()}
+function addNamed(skip){const w=skip?'':$('#who').value.trim();if(!ask||(!w&&!skip))return;const nm=ask.name;S.cart.push({name:ask.name,p:ask.p,q:1,b:true,who:w});ask=null;$('#nsheet').hidden=true;sendCart();save();renderAll();if(!$('#sheet').hidden)renderSheet();toast(`${nm}${w?' de '+w:' sin nombre'} enviado a la barra`,false)}
 const unsent=()=>S.cart.filter(c=>c.b&&!c.oid);
 function sendCart(){const un=unsent();if(!un.length)return 0;un.forEach(c=>c.oid=rid());send({k:'o2',cups:un.map(c=>({id:c.oid,name:c.who,item:c.name}))});save();return un.length}
 function dropLines(ls){const ids=ls.filter(c=>c.oid).map(c=>c.oid);if(ids.length)send({k:'anular',ids})}
