@@ -29,8 +29,8 @@ h2{font-size:22px;margin:22px 0 10px;line-height:1.15}
 .lab{font-size:14px;opacity:.85;display:flex;justify-content:space-between;gap:10px}
 .big{font-size:clamp(34px,10vw,50px);font-weight:800;line-height:1.05}
 .sub{font-size:13px;opacity:.88;display:flex;flex-wrap:wrap;gap:2px 14px;margin:4px 0 10px}
-.tabs{display:flex;gap:4px;overflow-x:auto}
-.tabs button{flex:none;border:0;border-radius:12px 12px 0 0;background:transparent;color:inherit;opacity:.8;padding:0 16px}
+.tabs{display:flex;gap:2px;overflow-x:auto}
+.tabs button{flex:1 0 auto;border:0;border-radius:12px 12px 0 0;background:transparent;color:inherit;opacity:.8;padding:0 6px;font-size:15px}
 .tabs button.on{background:var(--bg);color:var(--ink);opacity:1;font-weight:700}
 .dot{display:inline-flex;align-items:center;gap:6px}.dot::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--bad)}.dot.on::before{background:#5fd18f}
 .choose{max-width:520px;margin:12vh auto 0;padding:0 18px;display:grid;gap:14px}
@@ -134,6 +134,20 @@ details{margin:14px 0}summary{cursor:pointer;min-height:44px;display:flex;align-
   <div class="cards" id="cPrep"></div>
   <details><summary id="hDone">Listos</summary><div class="cards" id="cDone"></div></details>
 </section>
+<style>
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}.chips button{min-height:40px;border-radius:99px;font-size:14px}
+.fr{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.fr b{font-size:19px;font-weight:700}
+</style>
+<section class="view" id="v-faltan">
+  <h2>Faltantes para comprar</h2>
+  <p class="mute">Anota lo que se acabó o se dañó durante el servicio. La lista se ve en todos los celulares y sale en el reporte de la caja.</p>
+  <form class="row" id="fform" autocomplete="off" style="margin-top:8px"><input id="fnew" maxlength="80" placeholder="Ej: leche, 2 paquetes de vasos" aria-label="Qué hay que comprar"><button class="pri" type="submit">Agregar</button></form>
+  <div class="chips" id="fchips"></div>
+  <h2 id="hFal">Lista</h2>
+  <div id="flist"></div>
+  <button class="danger" data-act="fClear" id="fClearB">Borrar la lista (ya se compró todo)</button>
+</section>
 <div class="foot"><button data-act="switch" id="switchB"></button></div>
 </main>
 
@@ -202,6 +216,10 @@ const L=(n,p,q=1)=>({n,p,q});
 
 let S=ls.get('',null);if(!S||!Array.isArray(S.sales))S={sales:[],cart:[]};
 const save=()=>ls.set('',S);
+let FAL=ls.get('-faltan',[]);if(!Array.isArray(FAL))FAL=[];
+const saveF=()=>ls.set('-faltan',FAL);
+const CHIPS=['Vasos 7 oz','Vasos 9 oz','Tapas','Leche','Café','Azúcar','Panela','Aromáticas de bolsita','Servilletas','Mezcladores'];
+let fClearArmed=false;
 let mode=location.hash==='#barra'?'barra':location.hash==='#caja'?'caja':ls.get('-mode','');
 let tab=mode==='barra'?'barra':'vender';
 let pay={m:'e',rec:'',name:'',vaso:''},armed=null,armT,lastSale=null,toastT,resetArmed=false,editing=false,mResetArmed=false;
@@ -213,6 +231,8 @@ const pendingAct=new Set();
 function apply(ev,fresh){
  if(ev.k==='o2'){(ev.cups||[]).forEach(c=>{if(!orders.has(c.id))orders.set(c.id,{id:c.id,no:++seq,name:c.name,items:[[c.item,1]],ts:ev.ts,st:'nuevo',by:''})});if(fresh&&booted)ding();return}
  if(ev.k==='anular'){(ev.ids||[ev.id]).forEach(x=>{const z=orders.get(x);if(z)z.st='anulado'});return}
+ if(ev.k==='falta'){if(ev.id&&ev.n&&!FAL.some(f=>f.id===ev.id)){FAL.push({id:ev.id,n:String(ev.n).slice(0,80),by:String(ev.by||''),t:String(ev.t||'')});saveF()}return}
+ if(ev.k==='faltaDel'){const ids=ev.ids||[];FAL=FAL.filter(f=>!ids.includes(f.id));saveF();return}
  const o=orders.get(ev.id);
  if(ev.k==='o'){if(!o){orders.set(ev.id,{id:ev.id,no:++seq,name:ev.name,items:ev.items||[],ts:ev.ts,st:'nuevo',by:''});if(fresh&&booted)ding()}return}
  if(!o)return;
@@ -277,7 +297,8 @@ function byProduct(){
 function renderAll(){
  $('#chooser').hidden=!!mode;$('#top').hidden=$('#main').hidden=!mode;
  if(!mode){$('#bar').hidden=true;return}
- const tabsC=mode==='caja'?[['vender','Vender'],['ventas','Ventas'],['barra','Barra'],['reporte','Reporte']]:[['barra','Pedidos']];
+ const fl=`Faltan${FAL.length?' ('+FAL.length+')':''}`;
+ const tabsC=mode==='caja'?[['vender','Vender'],['ventas','Ventas'],['barra','Barra'],['faltan',fl],['reporte','Reporte']]:[['barra','Pedidos'],['faltan',fl]];
  if(!tabsC.some(t=>t[0]===tab))tab=tabsC[0][0];
  $('#tabs').innerHTML=tabsC.length>1?tabsC.map(([k,l])=>`<button data-act="tab" data-tab="${k}" class="${k===tab?'on':''}">${l}</button>`).join(''):'';
  document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!=='v-'+tab);
@@ -295,7 +316,18 @@ function renderAll(){
   $('#topBig').textContent=`${nw} por preparar`;
   $('#topSub').innerHTML=`<span>${act.length-nw} preparando</span>`;
  }
- renderBarra();renderBar();renderConn();
+ renderBarra();renderFaltan();renderBar();renderConn();
+}
+function addFalta(n){n=String(n||'').trim().slice(0,80);if(!n)return;if(FAL.some(f=>f.n.toLowerCase()===n.toLowerCase())){toast(`"${n}" ya está en la lista`,false);return}
+ const ev={k:'falta',id:rid(),n,by:me.trim()||(mode==='caja'?'Caja':'Barra'),t:now()};FAL.push({id:ev.id,n,by:ev.by,t:ev.t});saveF();send(ev);renderAll();toast(`Anotado: ${n}`,false)}
+function delFalta(ids){FAL=FAL.filter(f=>!ids.includes(f.id));saveF();send({k:'faltaDel',ids});renderAll()}
+function renderFaltan(){
+ if(tab!=='faltan')return;
+ $('#fchips').innerHTML=CHIPS.filter(c=>!FAL.some(f=>f.n.toLowerCase()===c.toLowerCase())).map(c=>`<button type="button" data-act="fAdd" data-n="${esc(c)}">+ ${esc(c)}</button>`).join('');
+ $('#hFal').textContent=`Lista (${FAL.length})`;
+ $('#flist').innerHTML=FAL.length?FAL.map(f=>`<div class="fr"><div><b>${esc(f.n)}</b><div class="mute">${[f.by&&'Anotó '+esc(f.by),esc(f.t)].filter(Boolean).join(' · ')}</div></div><button class="x" data-act="fDel" data-id="${esc(f.id)}" aria-label="Quitar ${esc(f.n)}">${armed===f.id?'¿Quitar?':'✕'}</button></div>`).join(''):'<div class="empty">No hay nada anotado.</div>';
+ $('#fClearB').hidden=!FAL.length;
+ $('#fClearB').textContent=fClearArmed?'Toca otra vez para borrar la lista':'Borrar la lista (ya se compró todo)';
 }
 function renderMenu(){
  $('#mEditB').hidden=editing;$('#manualRow').hidden=editing;
@@ -358,6 +390,7 @@ function renderReport(tot){
  $('#txt').textContent=['Ventas coffee, '+new Date().toLocaleDateString('es-CO',{day:'numeric',month:'long',year:'numeric'}),
   `Total vendido: ${fmt(tot)} en ${S.sales.length} ventas`,`Efectivo: ${fmt(by('e'))}`,`Transferencia: ${fmt(by('t'))}`,`Fiado: ${fmt(by('f'))}`,
   ...(fiados.length?['','Fiados:',...fiados.map(s=>`${s.name||'Sin nombre'}: ${fmt(s.amt)}`)]:[]),
+  ...(FAL.length?['','Faltantes para comprar:',...FAL.map(f=>`- ${f.n}`)]:[]),
   '','Por producto:',...bp.map(([n,o])=>`${n}${o.q?' x'+o.q:''}: ${fmt(o.v)}`),
   '','Detalle:',...S.sales.map(s=>`${s.t} · ${s.items}${s.name?' ('+s.name+')':''} · ${ML[s.m]} · ${fmt(s.amt)}`)].join('\n');
  $('#resetB').textContent=resetArmed?'Toca otra vez para borrar las ventas':'Empezar un día nuevo (borra las ventas)';
@@ -442,9 +475,12 @@ document.addEventListener('click',e=>{
  else if(a==='import'){const n=importText($('#imp').value);$('#impMsg').textContent=n?`Se importaron ${n} ventas.`:'No encontré ventas en ese texto. Asegúrate de copiar el reporte completo.';if(n)$('#imp').value='';renderAll()}
  else if(a==='reset'){if(resetArmed){S={sales:[],cart:[]};resetArmed=false;save();renderAll()}else{resetArmed=true;renderAll();setTimeout(()=>{resetArmed=false;renderAll()},4000)}}
  else if(a==='tomar'||a==='listo'||a==='soltar'||a==='volver'){if(a==='tomar'&&!me.trim()){$('#me').focus();toast('Escribe tu nombre arriba para que las demás sepan quién lo está haciendo',false);return}barAct(a,i)}
+ else if(a==='fAdd')addFalta(b.dataset.n);
+ else if(a==='fDel'){if(armed===i){armed=null;delFalta([i])}else arm(i)}
+ else if(a==='fClear'){if(fClearArmed){fClearArmed=false;delFalta(FAL.map(f=>f.id))}else{fClearArmed=true;renderAll();setTimeout(()=>{fClearArmed=false;renderAll()},4000)}}
  else if(a==='sound'){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume();soundOn=true;ding()}catch(_){}renderAll()}
 });
-document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='nform')addNamed()});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='nform')addNamed();if(e.target.id==='fform'){addFalta($('#fnew').value);$('#fnew').value=''}});
 document.addEventListener('input',e=>{
  const t=e.target;
  if(t.id==='rec'){pay.rec=t.value;renderVuelto()}
