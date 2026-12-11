@@ -141,6 +141,14 @@ table.av{border-collapse:collapse;min-width:100%}
 table.av th,table.av td{padding:4px 8px;border-bottom:1px solid var(--line);text-align:center;white-space:nowrap}
 table.av th:first-child,table.av td:first-child{text-align:left;position:sticky;left:0;background:var(--paper)}
 table.av th{font-family:var(--mono);font-size:12px;text-transform:uppercase;color:var(--soft);font-weight:400}
+table.crono{border-collapse:collapse;width:100%;background:#fff;box-shadow:0 3px 10px rgba(70,40,15,.14)}
+table.crono th,table.crono td{border:1.5px solid #d9ccb8;padding:0;text-align:center;vertical-align:middle}
+table.crono thead th{background:var(--paper2);border-bottom:5px solid var(--tape);color:var(--ink);font-family:var(--mono);font-size:12px;text-transform:uppercase;letter-spacing:.05em;padding:8px 6px;font-weight:700;white-space:nowrap}
+table.crono tbody th{font-family:var(--mono);font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--soft);text-align:left;padding:6px 10px;white-space:nowrap;position:sticky;left:0;background:#fffdf7;z-index:1}
+table.crono thead th:first-child{position:sticky;left:0;z-index:2}
+.cell{width:100%;min-width:118px;min-height:44px;border:0;background:transparent;font-family:var(--hand);font-size:23px;font-weight:700;line-height:1.05;padding:6px}
+.cell:hover{background:var(--paper2)}
+.cell.empty{color:#b9ab98;font-weight:500;font-size:19px}
 .tick{width:34px;height:30px;border:1.5px solid #cdbfaa;background:#fff;border-radius:4px;font-family:var(--hand);font-size:26px;line-height:1;color:var(--acc)}
 .tick.on{border-color:var(--acc)}
 .steps{counter-reset:s;display:grid;gap:22px}
@@ -520,13 +528,12 @@ function vCrono(n){
    <div class="row" style="margin-top:8px"><input class="field" id="volNew" placeholder="Nombre nuevo" style="max-width:240px"><button class="stamp" data-act="volAdd">Agregar</button></div>
   </details></section>`;
  /* paso 3: roles */
- h+=`<section class="step"><h3>Roles y color</h3>
-  <div class="row" style="margin-bottom:12px"><button class="stamp" data-act="suggest">Sugerir con los que pueden</button><span class="mute">Llena solo los espacios vacíos y reparte parejo. Toca un nombre para cambiarlo.</span></div>
-  <div class="grid">${ds.map((k,i)=>{const c=colorOf(k),hx=colorHex(c);return `<div class="slip ruled" style="--r:${i%2?.5:-.5}deg">
-   <h4><span class="swatch" style="background:${hx||'transparent'}"></span>${esc(cap(dShort(k)))}</h4>
-   ${whyFri(k)?`<div class="mute">Viernes: ${esc(whyFri(k))}</div>`:''}
-   ${ROLES.map(([r,l])=>{const p=roleList(k,r);return `<div class="kv"><span class="k">${l}</span><span class="dots"></span><button class="v${p.length?'':' empty'}" data-act="pick" data-k="${k}" data-r="${r}">${p.length?esc(p.join(' / ')):'escoger'}</button></div>`}).join('')}
-   <div class="kv"><span class="k">Color</span><span class="dots"></span><button class="v${c?'':' empty'}" data-act="pickColor" data-k="${k}">${c?esc(c):'escoger'}</button></div></div>`}).join('')}</div></section>`;
+ h+=`<section class="step"><h3>Funciones por fecha</h3>
+  <div class="row" style="margin-bottom:12px"><button class="stamp solid" data-act="suggest">Proponer al azar</button><button class="stamp" data-act="suggestAll">Otra propuesta</button><span class="mute">Escoge al azar entre los que pueden ese día (si nadie marcó, entre todos) y reparte parejo. "Proponer" llena solo lo vacío; "Otra propuesta" rehace toda la tabla. Toca una casilla para cambiarla.</span></div>
+  <div class="scroll"><table class="crono"><thead><tr><th>Función</th>${ds.map(k=>{const hx=colorHex(colorOf(k));return `<th><span class="swatch" style="width:14px;height:14px;background:${hx||'transparent'}"></span> ${esc(dShort(k))}${whyFri(k)?`<div class="mute" style="text-transform:none;letter-spacing:0">${esc(whyFri(k))}</div>`:''}</th>`}).join('')}</tr></thead><tbody>
+  ${ROLES.map(([r,l])=>`<tr><th scope="row">${l}</th>${ds.map(k=>{const p=roleList(k,r);return `<td><button class="cell${p.length?'':' empty'}" data-act="pick" data-k="${k}" data-r="${r}">${p.length?esc(p.join(' / ')):'escoger'}</button></td>`}).join('')}</tr>`).join('')}
+  <tr><th scope="row">Color</th>${ds.map(k=>{const c=colorOf(k);return `<td><button class="cell${c?'':' empty'}" data-act="pickColor" data-k="${k}">${c?esc(c):'escoger'}</button></td>`}).join('')}</tr>
+  </tbody></table></div></section>`;
  /* paso 4: salida */
  h+=`<section class="step"><h3>Cronograma para el grupo</h3><div class="out">${esc(cronoTxt(y,m,ds))}</div>
   <div class="row" style="margin-top:10px"><button class="stamp solid" data-act="copyCrono">Copiar cronograma</button><button class="stamp" data-act="print">Imprimir</button></div></section>`;
@@ -542,16 +549,20 @@ function cronoTxt(y,m,ds){
  ds.forEach(k=>{L.push('',`*${cap(dLong(k))}*${colorOf(k)?` · Color: ${colorOf(k)}`:''}`);ROLES.forEach(([r,l])=>{const p=roleList(k,r);L.push(`${l}: ${p.length?p.join(' / '):'NA'}`)})});
  L.push('','Si no puedes en tu fecha, avísanos con tiempo 🙏');return L.join('\n');
 }
-function suggest(){
- const {y,m}=cur,ds=serviceDates(y,m),load={},roleLoad={};
- ds.forEach(k=>ROLES.forEach(([r])=>roleList(k,r).forEach(p=>{load[p]=(load[p]||0)+1;roleLoad[p+r]=(roleLoad[p+r]||0)+1})));
- let filled=0,noAv=0;
- ds.forEach((k,di)=>{const av=Object.keys(dayOf(k).av||{});if(!av.length){noAv++;return}
-  const used=new Set(ROLES.flatMap(([r])=>roleList(k,r)));
-  ['caja','beb','com','lobby','pat'].forEach(r=>{if(roleList(k,r).length)return;
-   const c=av.filter(p=>!used.has(p)).sort((a,b)=>(load[a]||0)-(load[b]||0)||(roleLoad[a+r]||0)-(roleLoad[b+r]||0)||((a.length*7+di)%5)-((b.length*7+di)%5));
-   if(!c.length)return;const p=c[0];used.add(p);load[p]=(load[p]||0)+1;roleLoad[p+r]=(roleLoad[p+r]||0)+1;put(`sched/${k.slice(0,7)}/d/${k}/r/${r}`,p,true);filled++})});
- render();toast(filled?`Listo, sugerí ${filled} puestos`:noAv?'Primero marca quién puede en cada fecha':'No había espacios vacíos');
+function suggest(all){
+ const {y,m}=cur,ds=serviceDates(y,m),load={},roleLoad={},V=vol();
+ const cnt=(p,r)=>{load[p]=(load[p]||0)+1;roleLoad[p+r]=(roleLoad[p+r]||0)+1};
+ if(!all)ds.forEach(k=>ROLES.forEach(([r])=>roleList(k,r).forEach(p=>cnt(p,r))));
+ let filled=0,anyAv=false;
+ ds.forEach(k=>{let av=Object.keys(dayOf(k).av||{});if(av.length)anyAv=true;else av=V.slice();
+  const used=new Set(all?[]:ROLES.flatMap(([r])=>roleList(k,r)));
+  ROLES.map(([r])=>r).sort(()=>Math.random()-.5).forEach(r=>{
+   if(!all&&roleList(k,r).length)return;
+   const c=av.filter(p=>!used.has(p)).map(p=>[p,Math.random()]).sort((a,b)=>(load[a[0]]||0)-(load[b[0]]||0)||(roleLoad[a[0]+r]||0)-(roleLoad[b[0]+r]||0)||a[1]-b[1]).map(x=>x[0]);
+   const path=`sched/${k.slice(0,7)}/d/${k}/r/${r}`;
+   if(!c.length){if(all)put(path,null,true);return}
+   const p=c[0];used.add(p);cnt(p,r);put(path,p,true);filled++})});
+ render();toast(filled?`Propuse ${filled} puestos${anyAv?'':' entre todo el equipo (nadie ha marcado disponibilidad)'}`:'No había casillas vacías. Usa "Otra propuesta" para rehacerla');
 }
 
 /* hoja para escoger personas o color */
@@ -789,6 +800,7 @@ function act(a,el,ev){
  case 'volDel':if(armed==='v'+d.p){saveVol(vol().filter(x=>x!==d.p));armed=null}else arm('v'+d.p);break;
  case 'volAdd':{const v=$('#volNew').value.trim().replace(/[.#$\[\]\/|]/g,'');if(v&&!vol().includes(v)){saveVol([...vol(),v]);toast(`${v} agregado`)}break}
  case 'suggest':suggest();break;
+ case 'suggestAll':if(armed==='sAll'){armed=null;suggest(true)}else{arm('sAll');toast('Toca otra vez "Otra propuesta" para rehacer toda la tabla')}break;
  case 'pick':openPick(d.k,d.r);break;
  case 'pkTog':pk.sel.has(d.p)?pk.sel.delete(d.p):pk.sel.add(d.p);renderPick();break;
  case 'pkSave':put(`sched/${pk.k.slice(0,7)}/d/${pk.k}/r/${pk.r}`,[...pk.sel].join('|')||null);$('#sheet').hidden=true;break;
