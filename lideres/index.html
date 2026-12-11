@@ -258,7 +258,18 @@ const LEADERS=['Nata','Jhonatan','Jennifer'];
 const VOL0=['Nata','Carito','Caro','Diana','Daniel','Jhonatan','Hector','Luis Da','Mariana','Jennifer','Paula','Luz Mila','Angela','Sara'];
 const ROLES=[['lobby','Lobby'],['pat','Patinador'],['caja','Caja'],['beb','Servicio bebidas'],['com','Servicio comida']];
 const INV0=['Vasos 7 oz','Vasos 9 oz','Tapas','Leche','Café de máquina','Café Chiroso','Café Castillo','Azúcar','Panela','Aromáticas','Servilletas','Mezcladores','Filtros Chemex'];
-const SIEMPRE=['Sanduches','Empanadas','Cajas de leche','Yogurt','Fresa','Banano','Granola','Trident','Chocolatinas','Servilletas','Buñuelos','Pandebonos','Filtros','Dedos de queso'];
+const SIEMPRE=['Filtros','Café','Aromáticas de panela','Aromáticas de bolsita','Vasos 7 oz marcados','Vasos 9 oz','Vasos 4 oz','Vasos de granola','Bolsas de basura','Marcadores','Pasteles de pollo','Salsa Showy','Hielo','Limón'];
+/* combos: lo que en el chat del grupo casi siempre se manda a comprar junto y a la misma persona (35 listas, feb–dic 2026) */
+const COMBOS=[
+ ['sal','Salados',['Sánduches','Empanadas','Dedos de queso','Kukys'],'Nata'],
+ ['pan','Panadería',['Pandebonos (12)','Buñuelos (12)'],'Carito'],
+ ['fru','Fruta y yogurt',['Yogurt','Fresa','Banano','Granola'],'Sara'],
+ ['lec','Leche',['6 cajas de leche deslactosada'],'Daniel'],
+ ['mec','Mecato',['Trident','Halls','Chocolatinas'],'Angela'],
+ ['fri','Bebidas frías',['Hit caja','Hatsu caja','Agua (1 paca)'],''],
+ ['bar','Polvos de barra',['Capuchino','Milo','Té chai'],''],
+ ['ase','Aseo',['Servilletas','Toallas secantes','Pañitos húmedos'],'Caro'],
+ ['paq','Paquetes',['Platanitos','Arepitas'],'']];
 const COLORS={blanco:'#f7f5ef',negro:'#262626',cafe:'#6b4226','café':'#6b4226',habano:'#b08d57',abano:'#b08d57',beige:'#d8c3a0',crema:'#eadfc6',azul:'#2f5d8a','azul oscuro':'#1f3a5f',jean:'#4a6b96',verde:'#4f7a4a','verde oliva':'#6b6b3a',rojo:'#a8322d',vinotinto:'#6d1f2b',gris:'#8a8a8a',rosado:'#d98a9b',rosa:'#d98a9b',morado:'#6a4c93',lila:'#a58cc4',amarillo:'#e0b43a',mostaza:'#c99a2e',naranja:'#d9752b',terracota:'#b5573a',pastel:'#cfe0d8'};
 const COLOR_CHIPS=['Blanco','Negro','Café','Habano','Beige','Azul','Verde','Rojo','Vinotinto','Gris','Mostaza','Pastel'];
 const FRASES0=['Su gracia es suficiente para ti hoy','Papá conoce tu nombre y tu historia','Cada mañana Su misericordia se renueva','Él sostiene lo que tú ya no puedes cargar','Tus lágrimas son preciosas para Dios','Descansa, Papá tiene el control','Dios termina lo que empezó en ti','Su paz guarda tu corazón','Eres amado tal como eres','Él escucha hasta lo que no sabes decir','En Su presencia hay plenitud de gozo','Dios camina delante de ti','Hoy es un buen día para empezar de nuevo con Él','Papá se goza en ti','En la espera, Dios también está obrando','Él sana los corazones heridos','Con Él, tu pasado tiene redención','Dios pelea tus batallas','Su amor te encuentra donde estés','Tienes un hogar en el corazón de Papá','Puedes descansar en Sus promesas','Dios cumple lo que promete','Su luz brilla aun en tu noche más oscura','Él te da fuerzas cuando te sientes débil','En Su mesa siempre hay un lugar para ti','Su amor echa fuera todo temor','Dios ve tu esfuerzo y tu corazón','Él hace nuevas todas las cosas','Tu historia está en las mejores manos','Dios te formó con propósito','Su abrazo restaura lo que se rompió en ti','Habla con Él, te está escuchando','Cada paso que das hacia Dios, Él lo celebra','Su perdón es más grande que tu culpa','Eres la niña de Sus ojos','Dios sigue escribiendo tu historia','Bajo Sus alas encuentras refugio','Te llevo grabado en la palma de mi mano -Dios','Yo estoy contigo todos los días -Jesús','Siempre serás bienvenido en casa de Papá'];
@@ -604,7 +615,9 @@ function vCompras(n){
  h+=`<h3 style="margin-top:6px">De Faltan <span class="mute">${fal.length?'toca para pasar a la lista':'nada anotado'}</span></h3><div class="chips">${fal.map(([id,f])=>`<button class="chip${inList.has(norm(f.n))?' on':''}" data-act="cAdd" data-n="${esc(f.n)}">${inList.has(norm(f.n))?'✓ ':'+ '}${esc(f.n)}</button>`).join('')}</div>
   ${fal.length?`<button class="link" data-act="falClear" style="margin-top:6px">${armed==='fal'?'toca otra vez: ya se compró todo':'limpiar Faltan aquí (no toca la caja)'}</button>`:''}`;
  h+=`<h3>De la bodega <span class="mute">${low.length?'lo que está en amarillo o rojo':'todo en verde'}</span></h3><div class="chips">${low.map(x=>`<button class="chip ${inv[x].s>1?'r':'y'}${inList.has(norm(x))?' on':''}" data-act="cAdd" data-n="${esc(x)}">${inList.has(norm(x))?'✓ ':'+ '}${esc(x)}</button>`).join('')}</div>`;
- h+=`<h3>Lo de siempre</h3><div class="chips">${SIEMPRE.map(x=>`<button class="chip${inList.has(norm(x))?' on':''}" data-act="cAdd" data-n="${esc(x)}">${inList.has(norm(x))?'✓ ':'+ '}${esc(x)}</button>`).join('')}</div>
+ h+=`<h3>Combos <span class="mute">lo que siempre va junto, a una sola persona</span></h3><div style="display:grid;gap:8px">${COMBOS.map(([id,t,its,usual])=>{const all=its.every(x=>inList.has(norm(x)));const sug=usual&&V.includes(usual)?usual:'';return `<div class="slip" style="padding:8px 12px"><div class="row" style="gap:8px"><b class="hand" style="font-size:22px">${t}</b><span class="mute" style="flex:1;min-width:140px">${its.map(esc).join(', ')}${sug?` · suele traerlo ${esc(sug)}`:''}</span>
+   ${all?'<span class="pill">en la lista</span>':`<select id="cb-${id}" aria-label="Quién trae ${t}" style="border:0;border-bottom:1.5px dashed var(--soft);background:transparent;max-width:140px"><option value="">— quién —</option>${people.map(p=>`<option${p===sug?' selected':''}>${esc(p)}</option>`).join('')}</select><button class="stamp" data-act="cCombo" data-id="${id}">Agregar</button>`}</div></div>`}).join('')}</div>`;
+ h+=`<h3>Otras cosas</h3><div class="chips">${SIEMPRE.map(x=>`<button class="chip${inList.has(norm(x))?' on':''}" data-act="cAdd" data-n="${esc(x)}">${inList.has(norm(x))?'✓ ':'+ '}${esc(x)}</button>`).join('')}</div>
   <div class="row" style="margin-top:10px"><input class="field" id="cNew" placeholder="Otra cosa, ej. 6 cajas de leche" style="max-width:280px"><button class="stamp" data-act="cAddIn">Agregar</button></div>`;
  h+=`</div><div class="slip ruled" style="--r:.4deg"><h4>Quién trae qué</h4>`;
  if(!list.length)h+=`<p class="empty">Agrega cosas de la izquierda y escoge quién las trae.</p>`;
@@ -811,6 +824,7 @@ function act(a,el,ev){
  case 'colSet':{const c=d.c!==undefined?d.c:$('#colIn').value.trim();put(`sched/${d.k.slice(0,7)}/d/${d.k}/color`,c||null);$('#sheet').hidden=true;break}
  case 'compD':compDate=d.k;render();break;
  case 'cAdd':{const items=getP(`comp/${compDate}/items`)||{},ex=Object.entries(items).find(([,i])=>norm(i.n)===norm(d.n));if(ex)put(`comp/${compDate}/items/${ex[0]}`,null);else put(`comp/${compDate}/items/${rid()}`,{n:d.n});break}
+ case 'cCombo':{const c=COMBOS.find(x=>x[0]===d.id),who=$('#cb-'+d.id).value,items=getP(`comp/${compDate}/items`)||{},have=new Set(Object.values(items).map(i=>norm(i.n)));c[2].filter(x=>!have.has(norm(x))).forEach(x=>put(`comp/${compDate}/items/${rid()}`,who?{n:x,who}:{n:x},true));render();toast(`${c[1]}${who?' para '+who:''} en la lista`);break}
  case 'cAddIn':{const v=$('#cNew').value.trim();if(v)put(`comp/${compDate}/items/${rid()}`,{n:v.slice(0,80)});break}
  case 'cDel':put(`comp/${compDate}/items/${d.id}`,null);break;
  case 'falClear':if(armed==='fal'){const f=getP('faltan')||{};Object.keys(f).forEach(id=>{put('faltanOff/'+id,true,true);put('faltan/'+id,null,true)});armed=null;render()}else arm('fal');break;
