@@ -469,7 +469,9 @@ function render(){
  render.dirty=false;tint();renderWho();renderTabs();
  const V={hoy:vHoy,crono:vCrono,compras:vCompras,caja:vCaja,bodega:vBodega,vasos:vVasos,manual:vManual}[tab]||vHoy;
  const i=TABS.findIndex(t=>t[0]===tab);
+ const sl=[...document.querySelectorAll('#main .scroll')].map(e=>e.scrollLeft),sy=window.scrollY;
  $('#main').innerHTML=`<article class="page paper ruled zig"><span class="tape"></span><span class="stain"></span>${V(i+1)}</article>`;
+ document.querySelectorAll('#main .scroll').forEach((e,j)=>{if(sl[j])e.scrollLeft=sl[j]});if(window.scrollY!==sy)window.scrollTo(0,sy);
 }
 document.addEventListener('focusout',()=>setTimeout(()=>{if(render.dirty)render()},150));
 const head=(n,t,extra='')=>`<div class="phead"><h2>${t}</h2><div class="row">${extra}<span class="no">N° ${pad(n)}</span></div></div>`;
