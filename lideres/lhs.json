@@ -4,7 +4,24 @@
   "tematica": "Mayor que mi realidad es Tu Verdad",
   "tematica_anio": 2026,
   "eventos": [
-    {"fecha": "2026-12-12", "nombre": "Noche Blanca", "hora": "7:00 p. m.", "lugar": "Auditorio Fundación Batuta", "color": "Blanco con toque rojo"},
-    {"fecha": "2026-12-19", "nombre": "Visión 2027", "hora": "6:00 p. m.", "lugar": "", "color": ""}
-  ]
+    {
+      "fecha": "2026-12-12",
+      "nombre": "Noche Blanca",
+      "hora": "7:00 p. m.",
+      "lugar": "Auditorio Fundación Batuta",
+      "color": "Blanco con toque rojo"
+    },
+    {
+      "fecha": "2026-12-19",
+      "nombre": "Visión 2027",
+      "hora": "6:00 p. m.",
+      "lugar": "",
+      "color": ""
+    }
+  ],
+  "receso": {
+    "desde": "2026-12-20",
+    "hasta": "2027-01-11",
+    "nota": "Vacaciones de fin de año"
+  }
 }
