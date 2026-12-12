@@ -461,7 +461,18 @@ async function cajaLive(){
  if(liveES)liveES.close();
  liveES=new EventSource(`${DBU}/c/${CK2}/ventas.json`);
  liveES.addEventListener('put',e=>{const m=JSON.parse(e.data);if(m.path==='/')LIVE=m.data&&typeof m.data==='object'?m.data:{};else LIVE=setP(LIVE,m.path,m.data);if(tab==='caja'||tab==='hoy')render()});
+ setTimeout(pushCajaInfo,4000);clearInterval(cajaLive.t);cajaLive.t=setInterval(pushCajaInfo,60000);
  liveES.addEventListener('patch',e=>{const m=JSON.parse(e.data);for(const k in m.data)LIVE=setP(LIVE,m.path+'/'+k,m.data[k]);if(tab==='caja'||tab==='hoy')render()});
+}
+/* La caja muestra el color del dress code y frases de vaso: se los dejamos en c/<CK2>/info */
+async function pushCajaInfo(){
+ if(!CK2||!loaded)return;
+ const k=nextService();if(!k)return;
+ const color=colorOf(k)||'',hex=colorHex(color)||'';
+ const fr=Object.values(frases()).map(f=>f&&f.t).filter(t=>t&&words(t)<=11).slice(0,60);
+ const info={fecha:k,color,hex,frases:fr},j=JSON.stringify(info);
+ if(pushCajaInfo.last===j)return;
+ try{const r=await fetch(`${DBU}/c/${CK2}/info.json`,{method:'PUT',body:j});if(r.ok)pushCajaInfo.last=j}catch(e){}
 }
 const cajaLink=()=>CK2?new URL(`../?k=${CK2}#caja`,location.href).href:'';
 function liveText(k){

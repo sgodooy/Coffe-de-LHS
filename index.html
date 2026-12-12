@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#1f4d3a">
-<title>Coffee: caja y barra</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&family=Questrial&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#c4a074">
+<title>Caja y barra · Coffee de LHS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Quicksand:wght@500;600;700&family=Dancing+Script:wght@700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#101a15);--card:light-dark(#fff,#1a2a22);--ink:light-dark(#16201b,#eef5f0);--mute:light-dark(#5f6b65,#a7b8ae);--line:light-dark(#dfe5e1,#2f443a);--top:light-dark(#1f4d3a,#a9d3bd);--on-top:light-dark(#fff,#101a15);--hi:#f2ff4d;--ok:light-dark(#127a3e,#5fd18f);--bad:light-dark(#c0261b,#ff7a6e);--tr:light-dark(#2457c5,#8fb2ff);--prep:light-dark(#b45309,#fbbf72)}
 *{box-sizing:border-box;min-width:0}
@@ -21,7 +21,8 @@ h2{font-size:22px;margin:22px 0 10px;line-height:1.15}
 .note{background:var(--card);border-left:4px solid var(--hi);padding:10px 12px;border-radius:0 12px 12px 0;margin:12px 0}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
+</style>
+</head><body>
 
 <style>
 .top{position:sticky;top:0;z-index:5;background:var(--top);color:var(--on-top);padding:12px 16px 0}
@@ -47,11 +48,12 @@ h2{font-size:22px;margin:22px 0 10px;line-height:1.15}
 </div>
 
 <header class="top" id="top" hidden><div class="top-in">
-  <div class="lab"><span id="topLab"></span><span class="dot" id="conn">Sin conexión</span></div>
+  <div class="lab"><span><span class="brand">Coffee de LHS</span> <span id="topLab"></span></span><span class="dot" id="conn">Sin conexión</span></div>
   <div class="big n" id="topBig"></div>
   <div class="sub" id="topSub"></div>
   <nav class="tabs" id="tabs"></nav>
-</div></header>
+</div><div class="dress" id="dress" hidden></div></header>
+<div id="splash" hidden><div class="cupwrap"><div class="cup"><svg viewBox="0 0 300 360" aria-hidden="true"><path d="M40 40h220l-26 300a16 16 0 0 1-16 14H82a16 16 0 0 1-16-14z" fill="#fbf7ee"/><path d="M40 40h220l-3 34H43z" fill="#7a4b2a" id="cupBand"/><rect x="28" y="22" width="244" height="24" rx="10" fill="#efe6d4"/></svg><div class="cupmsg" id="cupmsg"></div></div><div class="tapnote">Toca para empezar</div></div></div>
 
 <style>
 .grp h3{font-size:14px;color:var(--mute);margin:18px 0 6px;font-weight:400}
@@ -71,7 +73,7 @@ h2{font-size:22px;margin:22px 0 10px;line-height:1.15}
 .tag{justify-self:start;font-size:13px;border-radius:99px;border:1.5px solid currentColor;background:transparent;padding:0 12px}
 .m-e{color:var(--ok)}.m-t{color:var(--tr)}.m-f{color:var(--bad)}.x{color:var(--bad)}
 table{width:100%;border-collapse:collapse}td,th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left;font-weight:400}
-td.n,th.r{text-align:right}
+td.n,th.rt{text-align:right}
 pre{white-space:pre-wrap;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;font:14px/1.5 Questrial,sans-serif}
 details{margin:14px 0}summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
 .danger{color:var(--bad);width:100%;margin-top:28px}
@@ -93,7 +95,7 @@ details{margin:14px 0}summary{cursor:pointer;min-height:44px;display:flex;align-
   <div id="cloudBox"></div>
   <div class="kps" id="kps"></div>
   <h2>Por producto</h2>
-  <table><thead><tr><th>Producto</th><th class="r">Cantidad</th><th class="r">Valor</th></tr></thead><tbody id="prodBody"></tbody></table>
+  <table><thead><tr><th>Producto</th><th class="rt">Cantidad</th><th class="rt">Valor</th></tr></thead><tbody id="prodBody"></tbody></table>
   <h2>Texto para enviar</h2>
   <button data-act="copy" style="width:100%;margin-bottom:10px">Copiar reporte</button>
   <pre id="txt"></pre>
@@ -264,6 +266,25 @@ function cRecover(){
  S.sales.push(...add);S.sales.sort((a,b)=>(a.at||0)-(b.at||0));
  const up=ls.get('-cup',{});add.forEach(s=>up[s.id]=1);ls.set('-cup',up);
  cMissing=[];save();renderAll();toast(`Se recuperaron ${add.length} venta${add.length===1?'':'s'} de la nube`,false);
+}
+/* ---------- frase de vaso al abrir y color del dress code (los manda la libreta) ---------- */
+const FRASES=['Su gracia es suficiente para ti hoy','Papá conoce tu nombre y tu historia','Cada mañana Su misericordia se renueva','Descansa, Papá tiene el control','Su paz guarda tu corazón','Eres amado tal como eres','Dios camina delante de ti','Papá se goza en ti','Su amor te encuentra donde estés','Tienes un hogar en el corazón de Papá','Puedes descansar en Sus promesas','Él te da fuerzas cuando te sientes débil'];
+let INFO=ls.get('-info',null);
+const lumH=h=>{const c=h.replace('#','');const [r,g,b]=[0,2,4].map(i=>parseInt(c.substr(i,2),16)/255);return .2126*r+.7152*g+.0722*b};
+function applyInfo(){
+ const d=$('#dress'),ok=INFO&&INFO.hex&&/^#[0-9a-f]{6}$/i.test(INFO.hex)&&INFO.fecha>=ymdL(new Date());
+ if(!ok){d.hidden=true;document.documentElement.style.removeProperty('--top');return}
+ const L=lumH(INFO.hex);d.hidden=false;d.style.background=INFO.hex;d.style.color=L>.55?'#2d241e':'#fff';
+ d.textContent='Dress code: '+String(INFO.color||'').slice(0,30);
+ document.documentElement.style.setProperty('--top',L>.72||L<.04?'#7a4b2a':INFO.hex);
+ const cb=document.getElementById('cupBand');if(cb)cb.setAttribute('fill',L>.72?'#7a4b2a':INFO.hex);
+}
+async function cInfo(){if(!CK)return;try{const r=await fetch(cUrl('info'));if(!r.ok)return;const o=await r.json();if(o&&typeof o==='object'){INFO=o;ls.set('-info',o);applyInfo()}}catch(e){}}
+function splash(){
+ const last=+ls.get('-splash',0);if(Date.now()-last<30*60000)return;ls.set('-splash',Date.now());
+ const pool=(INFO&&Array.isArray(INFO.frases)&&INFO.frases.length?INFO.frases:FRASES).filter(t=>typeof t==='string'&&t.trim());
+ $('#cupmsg').textContent=pool[Math.floor(Math.random()*pool.length)]||FRASES[0];
+ const s=$('#splash');s.hidden=false;const go=()=>{s.classList.add('out');setTimeout(()=>{s.hidden=true;s.classList.remove('out')},500)};s.onclick=go;setTimeout(go,3000);
 }
 function cloudLine(){
  if(!CK)return 'Sin respaldo en la nube';
@@ -549,8 +570,50 @@ document.addEventListener('input',e=>{
 });
 setInterval(()=>{if(tab==='barra')renderBarra()},30000);
 renderAll();connect();if(mode==='barra')keepAwake();
-if(mode!=='barra')cloudInit();
+applyInfo();splash();
+cloudInit().then(cInfo);
 window.addEventListener('online',()=>{cflush();cCheck()});
 }
 </script>
+<style>
+/* ---------- identidad Coffee de LHS (misma familia visual que la libreta de líderes) ---------- */
+:root{color-scheme:light;--bg:#fbf7ee;--card:#fff;--ink:#2d241e;--mute:#7b6a5b;--line:#e8dcc8;--top:#7a4b2a;--on-top:#fff;--hi:#f4c95d;--ok:#4c7a3d;--bad:#b3392f;--tr:#2f5d8a;--prep:#d39a2a;--kraft:#c4a074;--tape:#e9e1cf}
+body{font-family:Quicksand,system-ui,sans-serif;font-weight:500;background:var(--bg)}
+.n,.big,.vbig,.ttl,.card .nm,.vaso .show,.it .q,.card ul b{font-family:Fredoka,system-ui,sans-serif!important}
+b,strong,.pri,h2,h3{font-weight:700}
+h2{font-family:Fredoka,system-ui,sans-serif;font-weight:600}
+.top{background-color:var(--kraft);color:var(--ink);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .22 0 0 0 0 .1 0 0 0 .2 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),radial-gradient(ellipse at 15% 0,#d3b088 0,transparent 60%);box-shadow:0 3px 10px rgba(70,40,15,.18)}
+.brand{font-family:'Dancing Script',cursive;font-weight:700;font-size:20px;opacity:1;margin-right:4px}
+.lab{opacity:1;align-items:baseline}.sub{opacity:1}
+.big{font-weight:700;letter-spacing:.01em}
+.tabs button{opacity:.85;font-weight:600}
+.tabs button.on{background:var(--bg);box-shadow:0 -2px 6px rgba(70,40,15,.12)}
+.dot::before{box-shadow:0 0 0 2px rgba(255,255,255,.6)}
+.dress{height:22px;margin:0 -16px;padding:0 16px;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;letter-spacing:.04em}
+.pri,.go{background:var(--top);color:#fff}
+.it{background:var(--card);border-color:var(--line);box-shadow:0 1px 2px rgba(70,40,15,.08)}
+.it .n{color:var(--top)}
+.it .q{border-color:var(--ink)}
+.grp h3 em{background:var(--hi)}
+.bar{background:#2d241e;color:#fbf7ee}
+.bar .go2{background:var(--hi)}
+.vuelto{background:var(--hi)}
+.bills span{background:#2d241e;color:#fbf7ee}
+.toast{background:var(--ok)}
+.note{border-left-color:var(--hi)}
+.card{border-radius:16px;box-shadow:0 2px 8px rgba(70,40,15,.1)}
+.card .nm{font-weight:700}
+.take{background:var(--ink);color:var(--bg)}
+.choose h1{font-family:'Dancing Script',cursive;font-size:46px;font-weight:700}
+.choose button{box-shadow:0 2px 8px rgba(70,40,15,.12)}
+/* vaso de bienvenida */
+#splash{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background-color:var(--kraft);background-image:radial-gradient(ellipse at 20% 10%,#d3b088 0,transparent 60%),radial-gradient(ellipse at 90% 80%,#b48a5e 0,transparent 55%);cursor:pointer;transition:opacity .5s}
+#splash.out{opacity:0;pointer-events:none}
+.cupwrap{text-align:center}
+.cup{position:relative;width:min(260px,66vw);aspect-ratio:300/360;margin:0 auto;filter:drop-shadow(0 14px 18px rgba(60,35,15,.35));animation:pour .8s ease-out}
+@keyframes pour{from{transform:translateY(16px) rotate(-3deg);opacity:0}to{transform:none;opacity:1}}
+.cup svg{width:100%;height:100%;display:block}
+.cupmsg{position:absolute;left:20%;right:20%;top:32%;height:44%;display:grid;place-items:center;text-align:center;font-family:'Dancing Script',cursive;font-weight:700;font-size:clamp(22px,6.6vw,30px);line-height:1.08;color:#2d241e;transform:rotate(-2deg)}
+.tapnote{margin-top:18px;font-family:'Dancing Script',cursive;font-size:21px;font-weight:700;color:#3b2a1d;opacity:.8}
+</style>
 </body></html>
