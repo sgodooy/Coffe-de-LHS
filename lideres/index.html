@@ -682,12 +682,10 @@ function vCompras(n){
   <div class="row" style="margin-top:10px"><select id="cPerNew" aria-label="Agregar persona" style="border:0;border-bottom:1.5px dashed var(--soft);background:transparent;max-width:200px"><option value="">+ otra persona</option>${V.filter(p=>!people.includes(p)).map(p=>`<option>${esc(p)}</option>`).join('')}</select></div>`;
  h+=`</div><div class="pal">`;
  h+=`<h3 style="margin-top:6px">2. ${compWho?`Para <span style="color:var(--acc)">${esc(compWho)}</span>`:'Qué hay que comprar'} <span class="mute">${compWho?'toca para agregar':'primero escoge quién va'}</span></h3>`;
- h+=`<div class="row" style="margin-bottom:12px"><input class="field" id="cNew" placeholder="Escribe qué va a traer, ej. pilas" style="max-width:300px"><button class="stamp" data-act="cAddIn">Agregar</button></div>
-  <h4 class="hand" style="font-size:22px;margin:4px 0 6px">Sugerencias</h4>`;
  h+=`<div style="display:grid;gap:7px">${COMBOS.map(([id,t,its,usual])=>{const all=its.every(x=>inList.has(norm(x)));return `<button class="combo${all?' done':''}" data-act="cCombo" data-id="${id}"><b class="hand">${all?'✓ ':'+ '}${t}</b><span class="mute">${its.map(esc).join(', ')}${usual&&V.includes(usual)?` · suele traerlo ${esc(usual)}`:''}</span></button>`}).join('')}</div>`;
  if(fal.length)h+=`<h4 class="hand" style="font-size:22px;margin:16px 0 6px">De Faltan</h4><div class="chips">${fal.map(([,f])=>chip(f.n)).join('')}</div><button class="link" data-act="falClear" style="margin-top:6px">${armed==='fal'?'toca otra vez: ya se compró todo':'limpiar Faltan aquí (no toca la caja)'}</button>`;
  if(low.length)h+=`<h4 class="hand" style="font-size:22px;margin:16px 0 6px">De la bodega</h4><div class="chips">${low.map(x=>chip(x,inv[x].s>1?'r':'y')).join('')}</div>`;
- h+=`<h4 class="hand" style="font-size:22px;margin:16px 0 6px">Otras cosas</h4><div class="chips">${SIEMPRE.map(x=>chip(x)).join('')}</div>`;
+ h+=`<h4 class="hand" style="font-size:22px;margin:16px 0 6px">Otras cosas</h4><div class="row" style="margin-bottom:10px"><input class="field" id="cNew" placeholder="Escribe otra cosa, ej. pilas" style="max-width:280px"><button class="stamp" data-act="cAddIn">Agregar</button></div><div class="chips">${SIEMPRE.map(x=>chip(x)).join('')}</div>`;
  h+=`</div></div>`;
  h+=`<h3>Para el grupo</h3><div class="out">${esc(comprasTxt(k))}</div><div class="row" style="margin-top:10px"><button class="stamp solid" data-act="copyComp">Copiar lista</button></div>`;
  return h;
