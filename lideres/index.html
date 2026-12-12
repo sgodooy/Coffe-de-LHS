@@ -279,7 +279,7 @@ const COMBOS=[
 const COLORS={blanco:'#f7f5ef',negro:'#262626',cafe:'#6b4226','café':'#6b4226',habano:'#b08d57',abano:'#b08d57',beige:'#d8c3a0',crema:'#eadfc6',azul:'#2f5d8a','azul oscuro':'#1f3a5f',jean:'#4a6b96',verde:'#4f7a4a','verde oliva':'#6b6b3a',rojo:'#a8322d',vinotinto:'#6d1f2b',gris:'#8a8a8a',rosado:'#d98a9b',rosa:'#d98a9b',morado:'#6a4c93',lila:'#a58cc4',amarillo:'#e0b43a',mostaza:'#c99a2e',naranja:'#d9752b',terracota:'#b5573a',pastel:'#cfe0d8'};
 const COLOR_CHIPS=['Blanco','Negro','Café','Habano','Beige','Azul','Verde','Rojo','Vinotinto','Gris','Mostaza','Pastel'];
 const FRASES0=['Su gracia es suficiente para ti hoy','Papá conoce tu nombre y tu historia','Cada mañana Su misericordia se renueva','Él sostiene lo que tú ya no puedes cargar','Tus lágrimas son preciosas para Dios','Descansa, Papá tiene el control','Dios termina lo que empezó en ti','Su paz guarda tu corazón','Eres amado tal como eres','Él escucha hasta lo que no sabes decir','En Su presencia hay plenitud de gozo','Dios camina delante de ti','Hoy es un buen día para empezar de nuevo con Él','Papá se goza en ti','En la espera, Dios también está obrando','Él sana los corazones heridos','Con Él, tu pasado tiene redención','Dios pelea tus batallas','Su amor te encuentra donde estés','Tienes un hogar en el corazón de Papá','Puedes descansar en Sus promesas','Dios cumple lo que promete','Su luz brilla aun en tu noche más oscura','Él te da fuerzas cuando te sientes débil','En Su mesa siempre hay un lugar para ti','Su amor echa fuera todo temor','Dios ve tu esfuerzo y tu corazón','Él hace nuevas todas las cosas','Tu historia está en las mejores manos','Dios te formó con propósito','Su abrazo restaura lo que se rompió en ti','Habla con Él, te está escuchando','Cada paso que das hacia Dios, Él lo celebra','Su perdón es más grande que tu culpa','Eres la niña de Sus ojos','Dios sigue escribiendo tu historia','Bajo Sus alas encuentras refugio','Te llevo grabado en la palma de mi mano -Dios','Yo estoy contigo todos los días -Jesús','Siempre serás bienvenido en casa de Papá'];
-const IDEAS=['Alguien oró por ti antes de servir este café','Aquí hay un lugar para ti','No estás solo en esto','Tu valor no depende de cómo te fue hoy','Respira, hoy también hay gracia para ti','Fuiste pensado con amor','Dios no se cansa de ti','Bienvenido, esta también es tu casa','Lo que hoy pesa no es para siempre','Hay esperanza para lo que parece perdido','Eres visto, eres conocido, eres amado','Tu cansancio también le importa a Dios','Él no llega tarde a tu historia','Hoy puedes soltar lo que no te toca cargar','Tu nombre tiene un lugar en Su mesa','Su amor no tiene condiciones','Aun en el silencio, Él sigue cerca','No tienes que ganarte Su amor','Hay un Padre que se alegra de verte','Lo pequeño en tus manos es grande en las Suyas','Tu corazón cansado puede descansar aquí','Siempre hay un nuevo comienzo con Dios','Gracias por venir, te estábamos esperando','Dios te mira con ternura','Eres más amado de lo que imaginas','Si cuida de las aves, cuánto más de ti','Tus sueños no se le olvidan a Dios','En casa de Papá nadie sobra','Este vaso es un abrazo para ti','Hay paz disponible para ti hoy','Él convierte el desierto en jardín','Dios sigue creyendo en ti','Nunca es tarde para volver a casa','Que este café te recuerde que eres amado','Tu historia no termina en este capítulo','Hoy alguien en el cielo sonríe por ti'];
+const IDEAS=['Aquí hay un lugar para ti','No estás solo en esto','Fuiste pensado con amor','Bienvenido, esta también es tu casa','Hay esperanza para lo que parece perdido','Eres visto, eres conocido, eres amado','Tu cansancio también le importa a Dios','Tu nombre tiene un lugar en Su mesa','Aun en el silencio, Él sigue cerca','No tienes que ganarte Su amor','Hay un Padre que se alegra de verte','Tu corazón cansado puede descansar aquí','Gracias por venir, te estábamos esperando','Dios te mira con ternura','Eres más amado de lo que imaginas','Si cuida de las aves, cuánto más de ti','Este vaso es un abrazo para ti','Hay paz disponible para ti hoy','Él convierte el desierto en jardín','Que este café te recuerde que eres amado'];
 const MANUAL0={
  todos:'Somos la cara amable de la casa. Servimos con excelencia, servicio y gracia: cada persona que llega debe sentirse esperada.\n- Llegar a tiempo y con el color del dress code.\n- Saludar con nombre cuando se pueda y sonreír.\n- Al terminar, dejar todo limpio, seco y en las dos cajas grandes.\n- Antes de cerrar: semáforo de la bodega y foto de cada caja abierta.',
  caja:'- Registra en la app de caja lo que compra cada persona (ya no se le dice a bebidas, el pedido le llega solo con el nombre del vaso).\n- Recibe el dinero y entrega el vuelto.\n- Si es transferencia: verifica, toma foto y la manda al grupo de WhatsApp.\n- Mantiene el orden de la fila con amabilidad: "si ya pagaste, puedes esperar tu bebida al lado derecho" mientras toma el pedido del siguiente.\n- Al final copia el reporte de ventas y lo manda al grupo.',
@@ -794,6 +794,9 @@ function vVasos(n){
  h+=`<h3>Pedir frases a Claude</h3><div class="slip ruled" style="--r:-.3deg">
   <div class="row"><span>Quiero</span><input class="field" id="aiN" inputmode="numeric" value="20" style="width:60px;text-align:center"><span>frases</span><span class="mute">${tema?'sobre "'+esc(tema)+'"':'(sin temática; puedes poner una arriba)'}</span></div>
   <div class="row" style="margin-top:10px"><button class="stamp solid" data-act="aiAsk">1. Copiar pedido y abrir Claude</button><span class="mute">Si Claude no trae el texto escrito, pégalo tú con "pegar".</span></div>
+  <details style="margin-top:10px"><summary class="mute">Lineamientos que sigue Claude (puedes editarlos)</summary>
+   <textarea class="note" id="guiaTxt" style="min-height:170px;margin-top:6px">${esc(guia())}</textarea>
+   <div class="row" style="margin-top:6px"><button class="stamp" data-act="guiaSave">Guardar lineamientos</button>${getP('vasos/guia')!=null?'<button class="link" data-act="guiaReset">volver a los originales</button>':''}</div></details>
   <label class="lb" for="aiIn">2. Pega aquí lo que respondió Claude</label>
   <textarea class="note" id="aiIn" placeholder="Una frase por línea"></textarea>
   <div class="row" style="margin-top:8px"><button class="stamp" data-act="aiAdd">3. Pasar al banco</button><span id="aiMsg" class="mute"></span></div></div>`;
@@ -801,7 +804,7 @@ function vVasos(n){
  h+=`<h3>Banco de frases <span class="mute">${all.length} · ${n7} caben en 7 oz · ${n9} solo en 9 oz</span></h3>
   <div class="chips" style="margin-bottom:12px">${[['all','Todas'],['7','7 oz'],['9','Solo 9 oz'],['fav','Favoritas'],...(tema?[['tema','De la temática']]:[])].map(([v,l])=>`<button class="chip${vFilter===v?' on':''}" data-act="vf" data-v="${v}">${l}</button>`).join('')}</div>
   <div class="cups">${show.map(([id,f])=>{const z=fits(f.t);return `<div class="vcup${z===7?' s7':''}${z?'':' bad'}${f.fav?' fav':''}"><div class="acts"><button data-act="fFav" data-id="${id}" title="Favorita">${f.fav?'★':'☆'}</button><button data-act="fDel" data-id="${id}" title="Borrar">${armed===id?'¿?':'✕'}</button></div>
-   <div class="f">${esc(f.t)}</div><div class="meta">${words(f.t)} palabras · ${z===7?'<span class="sz">7 oz</span><span class="sz">9 oz</span>':z===9?'<span class="sz">9 oz</span>':'no cabe'}${f.tema?' · '+esc(f.tema):''}</div></div>`}).join('')||'<p class="empty">Nada con este filtro.</p>'}</div>`;
+   <div class="f">${esc(f.t)}</div><div class="meta">${words(f.t)} palabras · ${z===7?'<span class="sz">7 oz</span><span class="sz">9 oz</span>':z===9?'<span class="sz">9 oz</span>':'no cabe'}${f.tema?' · '+esc(f.tema):''}${f.ref?'<br>'+esc(f.ref):''}</div></div>`}).join('')||'<p class="empty">Nada con este filtro.</p>'}</div>`;
  if(ideas.length)h+=`<h3>Ideas nuevas <span class="mute">toca + para pasarlas al banco</span></h3><div class="chips">${ideas.slice(0,14).map(t=>`<span class="chip">${esc(t)} <span class="mono mute">${words(t)}</span> <button class="x" style="color:var(--green)" data-act="idea" data-t="${esc(t)}" aria-label="Agregar">+</button><button class="x" data-act="ideaNo" data-t="${esc(t)}" aria-label="Descartar">✕</button></span>`).join('')}</div>`;
  return h;
 }
@@ -823,23 +826,34 @@ function aiPrompt(){
  const F=Object.values(frases()),tema=getP('tema')||'',n=Math.max(5,Math.min(60,num($('#aiN')?.value)||20));
  const fav=F.filter(f=>f.fav).map(f=>f.t),ej=[...fav,...F.map(f=>f.t).filter(t=>!fav.includes(t)).sort(()=>Math.random()-.5)].slice(0,12);
  const ya=F.map(f=>f.t).slice(0,80);
- return `Escribe ${n} frases cortas para marcar a mano vasos de café en el Coffee de una iglesia (LHS, Colombia). Las recibe cualquier persona que llega, haya ido o no a una iglesia alguna vez: tienen que sentirse como un abrazo, un mensaje de aliento o de amor, nunca como un sermón ni con lenguaje de iglesia difícil.
+ return `Escribe ${n} frases cortas para marcar a mano vasos de café en el Coffee de una iglesia (LHS, Colombia).
 ${tema?`Temática de este momento: ${tema}.\n`:''}
-Reglas:
+Lineamientos (obligatorios):
+${guia()}
+
+Tamaño:
 - La mitad de máximo 7 palabras (vaso de 7 oz) y la otra mitad de 8 a 11 palabras (vaso de 9 oz). Cuenta bien las palabras.
-- Español de Colombia, cálido y sencillo. Se vale decirle "Papá" a Dios.
-- Que no repitan ni se parezcan mucho a estas, que ya tenemos: ${ya.join(' / ')}
-- Tono de ejemplo (las que más nos gustan): ${ej.join(' / ')}
-- Escribe solo las frases, una por línea, sin números, viñetas, comillas ni explicaciones.`;
+
+No repitas ni te parezcas mucho a estas, que ya tenemos: ${ya.join(' / ')}
+Tono de ejemplo (las que más nos gustan): ${ej.join(' / ')}
+
+Formato: una frase por línea, seguida de " | " y la cita bíblica que la respalda (libro capítulo:versículo). Ejemplo: Su gracia es suficiente para ti hoy | 2 Corintios 12:9
+Sin números, viñetas, comillas ni explicaciones.`;
 }
 function aiAdd(){
  const raw=$('#aiIn').value,F=frases(),have=new Set(Object.values(F).map(f=>norm(f.t))),tema=getP('tema')||'';let add=0,skip=0,big=0;
- raw.split('\n').map(l=>l.replace(/^\s*(?:[-•*·–—]|\d+[.)-])\s*/,'').replace(/^["“”'«»]+|["“”'«»]+$/g,'').replace(/\*\*/g,'').trim()).filter(Boolean).forEach(t=>{
+ raw.split('\n').map(l=>l.replace(/^\s*(?:[-•*·–—]|\d+[.)-])\s*/,'').replace(/\*\*/g,'').trim()).filter(Boolean).forEach(l=>{let [t,ref]=l.split(/\s*\|\s*/);t=(t||'').replace(/^["“”'«»]+|["“”'«»]+$/g,'').trim();ref=(ref||'').trim().slice(0,40);if(!t)return;
   if(t.length>120||/:$/.test(t)){skip++;return}if(!fits(t)){big++;return}if(have.has(norm(t))){skip++;return}
-  have.add(norm(t));F[rid()]={t,...(tema?{tema}:{}),by:'Claude'};add++});
+  have.add(norm(t));F[rid()]={t,...(tema?{tema}:{}),...(ref?{ref}:{}),by:'Claude'};add++});
  if(add){put('frases',F,true);$('#aiIn').value='';vFilter='all';render()}
  toast(add?`${add} frases nuevas en el banco${big?` · ${big} no cabían`:''}${skip?` · ${skip} repetidas u omitidas`:''}`:big?'Ninguna cabía en los vasos (más de 11 palabras)':'No encontré frases nuevas para agregar');
 }
+const GUIA0=`- Cada frase debe estar respaldada por lo que dice textualmente la Biblia: una promesa, una verdad o unas palabras de Dios o de Jesús. Nada de interpretaciones propias ni ideas que la Biblia no dice.
+- Nada de juzgamiento, culpa, condena, exigencias ni llamados a cambiar de vida.
+- No usar frases como "Dios tiene el control" ni parecidas.
+- Las recibe cualquier persona, haya ido o no a una iglesia: que se sientan como un abrazo o un mensaje de aliento y amor, sin palabras de iglesia difíciles.
+- Español de Colombia, cálido y sencillo. Se vale decirle "Papá" a Dios.`;
+const guia=()=>getP('vasos/guia')??GUIA0;
 /* ---------------- N°7 Manual ---------------- */
 let mEdit=null;
 function vManual(n){
@@ -908,6 +922,8 @@ function act(a,el,ev){
  case 'vPlan':vPlan();break;
  case 'aiAsk':{const t=aiPrompt();copy(t,'Pedido copiado. Si no aparece escrito en Claude, pégalo');window.open('https://claude.ai/new?q='+encodeURIComponent(t),'_blank','noopener');break}
  case 'aiAdd':aiAdd();break;
+ case 'guiaSave':put('vasos/guia',$('#guiaTxt').value.trim()||null);toast('Lineamientos guardados');break;
+ case 'guiaReset':put('vasos/guia',null);break;
  case 'copyPlan':copy($('#vplan').dataset.txt||'');break;
  case 'vf':vFilter=d.v;render();break;
  case 'fAdd':{const t=$('#fNew').value.trim();if(!t)break;if(!fits(t)){toast(`Tiene ${words(t)} palabras: no cabe ni en el de 9 oz`);break}const F=frases();F[rid()]={t,...(getP('tema')?{tema:getP('tema')}:{}),by:ses.who};put('frases',F);toast('Frase guardada');break}
