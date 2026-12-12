@@ -574,9 +574,34 @@ function vCrono(n){
   </tbody></table></div></section>`;
  /* paso 4: salida */
  h+=`<section class="step"><h3>Cronograma para el grupo</h3><div class="out">${esc(cronoTxt(y,m,ds))}</div>
-  <div class="row" style="margin-top:10px"><button class="stamp solid" data-act="copyCrono">Copiar cronograma</button><button class="stamp" data-act="print">Imprimir</button></div></section>`;
+  <div class="row" style="margin-top:10px"><button class="stamp solid" data-act="cronoImg">Guardar como foto</button><button class="stamp" data-act="copyCrono">Copiar texto</button><button class="stamp" data-act="print">Imprimir</button></div></section>`;
  h+=`</div>`;
  return h;
+}
+async function cronoImg(){
+ const {y,m}=cur,ds=serviceDates(y,m);if(!ds.length){toast('No hay fechas este mes');return}
+ try{await Promise.all(['600 40px "Dancing Script"','600 16px Quicksand','700 16px Quicksand'].map(f=>document.fonts.load(f)))}catch(e){}
+ const S=2,P=36,c0=190,cw=Math.max(170,Math.min(230,Math.floor(900/ds.length))),W=P*2+c0+cw*ds.length,hh=132,rh=58,hd=64;
+ const rows=[...ROLES.map(([r,l])=>[l,ds.map(k=>roleList(k,r).join(' / ')||'—')]),['Color',ds.map(k=>colorOf(k)||'—')]];
+ const H=hh+hd+rh*rows.length+70,cv=document.createElement('canvas');cv.width=W*S;cv.height=H*S;
+ const x=cv.getContext('2d');x.scale(S,S);
+ x.fillStyle='#c9a47a';x.fillRect(0,0,W,H);x.fillStyle='#fbf7ee';x.fillRect(14,14,W-28,H-28);
+ x.fillStyle='#2a1c12';x.textBaseline='alphabetic';x.font='600 44px "Dancing Script"';x.fillText('Cronograma Coffee',P,P+40);
+ x.font='600 17px Quicksand';x.fillStyle='#7a6a58';x.fillText(cap(MES[m])+' '+y+' · Coffee de LHS',P,P+70);
+ x.strokeStyle='#2a1c12';x.lineWidth=2;x.beginPath();x.moveTo(P,hh-14);x.lineTo(W-P,hh-14);x.stroke();
+ const wrap=(t,w)=>{const out=[];let ln='';t.split(' ').forEach(wd=>{const tt=ln?ln+' '+wd:wd;if(x.measureText(tt).width>w&&ln){out.push(ln);ln=wd}else ln=tt});out.push(ln);return out};
+ const cell=(t,cx,cy,w,h,font,col)=>{x.font=font;x.fillStyle=col;const L=wrap(t,w-20).slice(0,2),lh=19;L.forEach((l,i)=>x.fillText(l,cx+10,cy+h/2+(i-(L.length-1)/2)*lh+6))};
+ ds.forEach((k,i)=>{const cx=P+c0+cw*i,hx=colorHex(colorOf(k));x.fillStyle=hx||'transparent';if(hx){x.beginPath();x.arc(cx+18,hh+hd/2-1,8,0,7);x.fill();x.strokeStyle='#00000033';x.lineWidth=1;x.stroke()}
+  x.font='700 17px Quicksand';x.fillStyle='#2a1c12';x.fillText(cap(dShort(k)),cx+(hx?32:10),hh+hd/2+5);
+  if(whyFri(k)){x.font='500 12px Quicksand';x.fillStyle='#7a6a58';x.fillText(whyFri(k),cx+10,hh+hd/2+24)}});
+ rows.forEach(([l,v],j)=>{const cy=hh+hd+rh*j;if(j%2==0){x.fillStyle='#f1e9d8';x.fillRect(P,cy,W-2*P,rh)}
+  x.strokeStyle='#d9ccb6';x.lineWidth=1;x.beginPath();x.moveTo(P,cy);x.lineTo(W-P,cy);x.stroke();
+  cell(l.toUpperCase(),P,cy,c0,rh,'700 13px Quicksand','#7a4b2a');
+  v.forEach((t,i)=>cell(t,P+c0+cw*i,cy,cw,rh,'600 17px Quicksand',t==='—'?'#b8a990':'#2a1c12'))});
+ x.font='500 14px Quicksand';x.fillStyle='#7a6a58';x.fillText('Si no puedes en tu fecha, avísanos con tiempo 🙏',P,H-36);
+ const blob=await new Promise(r=>cv.toBlob(r,'image/png')),name=`cronograma-coffee-${MES[m]}-${y}.png`,file=new File([blob],name,{type:'image/png'});
+ if(navigator.canShare&&navigator.canShare({files:[file]})&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({files:[file],title:'Cronograma Coffee'});return}catch(e){if(e.name==='AbortError')return}}
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Foto guardada en descargas');
 }
 function encuestaTxt(y,m,ds){
  return [`Hola, familia del Coffee ☕`,`Ya casi llega ${MES[m]} y estamos armando el cronograma. ¿En qué fechas pueden servir? Respondan con las fechas:`,'',
@@ -908,6 +933,7 @@ function act(a,el,ev){
  case 'copyEnc':copy(encuestaTxt(cur.y,cur.m,serviceDates(cur.y,cur.m)));break;
  case 'copyCrono':copy(cronoTxt(cur.y,cur.m,serviceDates(cur.y,cur.m)));break;
  case 'print':window.print();break;
+ case 'cronoImg':cronoImg();break;
  case 'av':{const p=`sched/${d.k.slice(0,7)}/d/${d.k}/av/${d.p}`;put(p,getP(p)?null:true);break}
  case 'volDel':if(armed==='v'+d.p){saveVol(vol().filter(x=>x!==d.p));armed=null}else arm('v'+d.p);break;
  case 'volAdd':{const v=$('#volNew').value.trim().replace(/[.#$\[\]\/|]/g,'');if(v&&!vol().includes(v)){saveVol([...vol(),v]);toast(`${v} agregado`)}break}
