@@ -791,6 +791,12 @@ function vVasos(n){
   <div class="mute">${(p7+p9)*50} vasos por marcar (${p7*50} de 7 oz y ${p9*50} de 9 oz)</div>
   <div class="row" style="margin-top:8px"><button class="stamp solid" data-act="vPlan">Repartir frases</button></div></div></div>`;
  h+=`<div id="vplan"></div>`;
+ h+=`<h3>Pedir frases a Claude</h3><div class="slip ruled" style="--r:-.3deg">
+  <div class="row"><span>Quiero</span><input class="field" id="aiN" inputmode="numeric" value="20" style="width:60px;text-align:center"><span>frases</span><span class="mute">${tema?'sobre "'+esc(tema)+'"':'(sin temática; puedes poner una arriba)'}</span></div>
+  <div class="row" style="margin-top:10px"><button class="stamp solid" data-act="aiAsk">1. Copiar pedido y abrir Claude</button><span class="mute">Si Claude no trae el texto escrito, pégalo tú con "pegar".</span></div>
+  <label class="lb" for="aiIn">2. Pega aquí lo que respondió Claude</label>
+  <textarea class="note" id="aiIn" placeholder="Una frase por línea"></textarea>
+  <div class="row" style="margin-top:8px"><button class="stamp" data-act="aiAdd">3. Pasar al banco</button><span id="aiMsg" class="mute"></span></div></div>`;
  h+=`<h3>Escribir una nueva</h3><div class="row"><input class="field" id="fNew" placeholder="Escribe la frase" style="max-width:520px" data-act="fCount"><span id="fCnt" class="mono mute"></span><button class="stamp" data-act="fAdd">Guardar</button></div>`;
  h+=`<h3>Banco de frases <span class="mute">${all.length} · ${n7} caben en 7 oz · ${n9} solo en 9 oz</span></h3>
   <div class="chips" style="margin-bottom:12px">${[['all','Todas'],['7','7 oz'],['9','Solo 9 oz'],['fav','Favoritas'],...(tema?[['tema','De la temática']]:[])].map(([v,l])=>`<button class="chip${vFilter===v?' on':''}" data-act="vf" data-v="${v}">${l}</button>`).join('')}</div>
@@ -813,6 +819,27 @@ function vPlan(){
  $('#vplan').dataset.txt=txt;
 }
 
+function aiPrompt(){
+ const F=Object.values(frases()),tema=getP('tema')||'',n=Math.max(5,Math.min(60,num($('#aiN')?.value)||20));
+ const fav=F.filter(f=>f.fav).map(f=>f.t),ej=[...fav,...F.map(f=>f.t).filter(t=>!fav.includes(t)).sort(()=>Math.random()-.5)].slice(0,12);
+ const ya=F.map(f=>f.t).slice(0,80);
+ return `Escribe ${n} frases cortas para marcar a mano vasos de café en el Coffee de una iglesia (LHS, Colombia). Las recibe cualquier persona que llega, haya ido o no a una iglesia alguna vez: tienen que sentirse como un abrazo, un mensaje de aliento o de amor, nunca como un sermón ni con lenguaje de iglesia difícil.
+${tema?`Temática de este momento: ${tema}.\n`:''}
+Reglas:
+- La mitad de máximo 7 palabras (vaso de 7 oz) y la otra mitad de 8 a 11 palabras (vaso de 9 oz). Cuenta bien las palabras.
+- Español de Colombia, cálido y sencillo. Se vale decirle "Papá" a Dios.
+- Que no repitan ni se parezcan mucho a estas, que ya tenemos: ${ya.join(' / ')}
+- Tono de ejemplo (las que más nos gustan): ${ej.join(' / ')}
+- Escribe solo las frases, una por línea, sin números, viñetas, comillas ni explicaciones.`;
+}
+function aiAdd(){
+ const raw=$('#aiIn').value,F=frases(),have=new Set(Object.values(F).map(f=>norm(f.t))),tema=getP('tema')||'';let add=0,skip=0,big=0;
+ raw.split('\n').map(l=>l.replace(/^\s*(?:[-•*·–—]|\d+[.)-])\s*/,'').replace(/^["“”'«»]+|["“”'«»]+$/g,'').replace(/\*\*/g,'').trim()).filter(Boolean).forEach(t=>{
+  if(t.length>120||/:$/.test(t)){skip++;return}if(!fits(t)){big++;return}if(have.has(norm(t))){skip++;return}
+  have.add(norm(t));F[rid()]={t,...(tema?{tema}:{}),by:'Claude'};add++});
+ if(add){put('frases',F,true);$('#aiIn').value='';vFilter='all';render()}
+ toast(add?`${add} frases nuevas en el banco${big?` · ${big} no cabían`:''}${skip?` · ${skip} repetidas u omitidas`:''}`:big?'Ninguna cabía en los vasos (más de 11 palabras)':'No encontré frases nuevas para agregar');
+}
 /* ---------------- N°7 Manual ---------------- */
 let mEdit=null;
 function vManual(n){
@@ -879,6 +906,8 @@ function act(a,el,ev){
  case 'temaSave':put('tema',$('#tema').value.trim()||null);toast('Temática guardada');break;
  case 'pk7':case 'pk9':{const k='vasos/p'+a.slice(2),v=Math.max(0,Math.min(8,+(getP(k)??2)+ +d.d));put(k,v);break}
  case 'vPlan':vPlan();break;
+ case 'aiAsk':{const t=aiPrompt();copy(t,'Pedido copiado. Si no aparece escrito en Claude, pégalo');window.open('https://claude.ai/new?q='+encodeURIComponent(t),'_blank','noopener');break}
+ case 'aiAdd':aiAdd();break;
  case 'copyPlan':copy($('#vplan').dataset.txt||'');break;
  case 'vf':vFilter=d.v;render();break;
  case 'fAdd':{const t=$('#fNew').value.trim();if(!t)break;if(!fits(t)){toast(`Tiene ${words(t)} palabras: no cabe ni en el de 9 oz`);break}const F=frases();F[rid()]={t,...(getP('tema')?{tema:getP('tema')}:{}),by:ses.who};put('frases',F);toast('Frase guardada');break}
