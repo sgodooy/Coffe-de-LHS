@@ -451,7 +451,41 @@ function start(){
 }
 let LHS=null;
 async function loadLHS(){try{const r=await fetch('lhs.json?'+Date.now().toString(36).slice(0,-3));if(r.ok){LHS=await r.json();render()}}catch(e){}}
-function openApp(){$('#login').hidden=true;$('#app').hidden=false;connect();listenFaltan();loadLHS();render();if(!localStorage.getItem('lhsL-tour'))setTimeout(()=>tour(0),700)}
+/* Ventas en vivo de la app de caja: la caja escribe en c/<CK2>/ventas/<fecha>/<id>.
+   CK2 sale de la clave de la libreta y va en el enlace de la caja (?k=…), así la caja no puede leer la libreta. */
+let CK2='',LIVE={},liveES=null;
+async function cajaLive(){
+ if(!ses||!DBU)return;
+ const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('coffee-caja|'+ses.k));
+ CK2=[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,32);
+ if(liveES)liveES.close();
+ liveES=new EventSource(`${DBU}/c/${CK2}/ventas.json`);
+ liveES.addEventListener('put',e=>{const m=JSON.parse(e.data);if(m.path==='/')LIVE=m.data&&typeof m.data==='object'?m.data:{};else LIVE=setP(LIVE,m.path,m.data);if(tab==='caja'||tab==='hoy')render()});
+ liveES.addEventListener('patch',e=>{const m=JSON.parse(e.data);for(const k in m.data)LIVE=setP(LIVE,m.path+'/'+k,m.data[k]);if(tab==='caja'||tab==='hoy')render()});
+}
+const cajaLink=()=>CK2?new URL(`../?k=${CK2}#caja`,location.href).href:'';
+function liveText(k){
+ const ss=Object.values(LIVE[k]||{}).filter(x=>x&&x.amt).sort((a,b)=>(a.at||0)-(b.at||0));
+ const ML={e:'Efectivo',t:'Transferencia',f:'Fiado'},by=m=>ss.filter(x=>x.m===m).reduce((a,x)=>a+(+x.amt||0),0),tot=ss.reduce((a,x)=>a+(+x.amt||0),0);
+ const pm=new Map();ss.forEach(x=>(x.lines||[]).forEach(l=>{const o=pm.get(l.n)||{q:0,v:0};o.q+=+l.q||0;o.v+=(+l.p||0)*(+l.q||0);pm.set(l.n,o)}));
+ const fi=ss.filter(x=>x.m==='f'),d=pd(k);
+ return [`Ventas coffee, ${d.getDate()} de ${MES[d.getMonth()]} de ${d.getFullYear()}`,`Total vendido: ${fmt(tot)} en ${ss.length} ventas`,`Efectivo: ${fmt(by('e'))}`,`Transferencia: ${fmt(by('t'))}`,`Fiado: ${fmt(by('f'))}`,
+  ...(fi.length?['','Fiados:',...fi.map(x=>`${x.name||'Sin nombre'}: ${fmt(x.amt)}`)]:[]),
+  '','Por producto:',...[...pm].sort((a,b)=>b[1].v-a[1].v).map(([n,o])=>`${n}${o.q?' x'+o.q:''}: ${fmt(o.v)}`),
+  '','Detalle:',...ss.map(x=>`${x.t} · ${x.items}${x.name?' ('+x.name+')':''} · ${ML[x.m]||''} · ${fmt(x.amt)}`)].join('\n');
+}
+function vLive(){
+ if(!DBU||!CK2)return '';
+ const days=Object.keys(LIVE).filter(k=>/^\d{4}-\d\d-\d\d$/.test(k)&&Object.keys(LIVE[k]||{}).length).sort().reverse().slice(0,4);
+ const saved=new Set(Object.values(getP('caja')||{}).map(r=>r.fecha));
+ return `<div class="slip ruled" style="--r:.3deg;margin-bottom:14px"><h4>Ventas en vivo de la caja</h4>
+  <p class="mute" style="margin:0 0 6px">La caja abierta con este enlace guarda cada venta en la nube al registrarla. Mándalo a quien vaya a estar en caja.</p>
+  <div class="row"><button class="stamp solid" data-act="liveLink">Copiar enlace de la caja</button></div>
+  ${days.length?days.map(k=>{const ss=Object.values(LIVE[k]).filter(x=>x&&x.amt),t=ss.reduce((a,x)=>a+(+x.amt||0),0);
+   return `<div class="sema"><div><b>${esc(cap(dLong(k)))}</b> · ${ss.length} ventas · <span class="money">${fmt(t)}</span>${saved.has(k)?' <span class="mute">· reporte guardado</span>':''}</div><button class="stamp" data-act="liveSave" data-k="${k}">${saved.has(k)?'Actualizar reporte':'Guardar como reporte'}</button></div>`}).join(''):'<p class="empty">Todavía no han llegado ventas de la caja.</p>'}
+ </div>`;
+}
+function openApp(){$('#login').hidden=true;$('#app').hidden=false;connect();listenFaltan();loadLHS();cajaLive();render();if(!localStorage.getItem('lhsL-tour'))setTimeout(()=>tour(0),700)}
 
 /* ---------------- entrada ---------------- */
 let lg={who:'',other:false};
@@ -489,7 +523,7 @@ const TOUR=[
  ['.tk[data-t=hoy]','Hoy','Lo urgente del próximo servicio: quién sirve, qué falta comprar, fiados pendientes y cómo quedó la bodega.'],
  ['.tk[data-t=crono]','Cronograma','Mandas la encuesta al grupo, marcas quién puede y la libreta propone quién va en cada función. Al final lo guardas como foto para WhatsApp.'],
  ['.tk[data-t=compras]','Compras','Tocas a cada persona que sirve y le asignas lo que trae. Las sugerencias salen de lo que siempre se pide junto.'],
- ['.tk[data-t=caja]','Caja','Pegas el reporte que sale de la app de caja y queda guardado. Los fiados quedan pendientes hasta que los marques como pagados.'],
+ ['.tk[data-t=caja]','Caja','Las ventas de la caja llegan solas y con un toque quedan guardadas como reporte. Los fiados quedan pendientes hasta que los marques como pagados.'],
  ['.tk[data-t=bodega]','Bodega','Al cerrar, marcas si hay, hay poco o no hay de lo importante y tomas foto de cada caja. Lo que falte pasa a Compras.'],
  ['.tk[data-t=vasos]','Vasos','El banco de frases para marcar los vasos. Repartes frases por servicio y puedes pedirle más a Claude.'],
  ['.tk[data-t=manual]','Manual','Las funciones de cada rol y cómo recibimos a las personas. Se puede editar.'],
@@ -786,6 +820,7 @@ function vCaja(n){
  const gastos=gs.reduce((s,[,g])=>s+(+g.v||0),0),pf=pendFiados();
  const [yy,mm]=cajaMonth.split('-').map(Number);
  let h=head(n,'Caja');
+ h+=vLive();
  h+=`<div class="grid"><div class="slip ruled" style="--r:-.4deg"><h4>Pegar reporte</h4>
   <p class="mute" style="margin:0 0 6px">En la app de caja: Reporte, Copiar. Aquí: pegar y guardar.</p>
   <textarea class="note" id="rep" placeholder="Ventas coffee, 13 de diciembre de 2026&#10;Total vendido: …"></textarea>
@@ -992,6 +1027,8 @@ function act(a,el,ev){
  case 'falClear':if(armed==='fal'){const f=getP('faltan')||{};Object.keys(f).forEach(id=>{put('faltanOff/'+id,true,true);put('faltan/'+id,null,true)});armed=null;render()}else arm('fal');break;
  case 'copyComp':copy(comprasTxt(compDate));break;
  case 'repSave':saveReport();break;
+ case 'liveLink':if(cajaLink())copy(cajaLink(),'Enlace copiado. Mándalo a quien esté en caja');break;
+ case 'liveSave':{const ta=$('#rep');if(ta){ta.value=liveText(d.k);const ex=Object.values(getP('caja')||{}).some(r=>r.fecha===d.k);saveReport(ex?'replace':undefined)}break}
  case 'repForce':saveReport('replace');break;
  case 'repAdd':saveReport('add');break;
  case 'repDel':if(armed===d.id){put('caja/'+d.id,null);armed=null}else arm(d.id);break;

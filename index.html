@@ -90,6 +90,7 @@ details{margin:14px 0}summary{cursor:pointer;min-height:44px;display:flex;align-
 </section>
 <section class="view" id="v-reporte">
   <h2>Reporte de ventas</h2>
+  <div id="cloudBox"></div>
   <div class="kps" id="kps"></div>
   <h2>Por producto</h2>
   <table><thead><tr><th>Producto</th><th class="r">Cantidad</th><th class="r">Valor</th></tr></thead><tbody id="prodBody"></tbody></table>
@@ -220,6 +221,62 @@ let FAL=ls.get('-faltan',[]);if(!Array.isArray(FAL))FAL=[];
 const saveF=()=>ls.set('-faltan',FAL);
 const CHIPS=['Vasos 7 oz','Vasos 9 oz','Tapas','Leche','Café','Azúcar','Panela','Aromáticas de bolsita','Servilletas','Mezcladores'];
 let fClearArmed=false;
+/* ---------- respaldo en la nube (Firebase de la libreta de líderes) ---------- */
+const DB0='https://coffee-de-lhs-default-rtdb.firebaseio.com';
+const ymdL=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const dayOf=s=>s.d||ymdL(new Date());
+let CK=ls.get('-ck',''),cq=ls.get('-cq',[]),cState='',cMissing=[],cFlushing=false;
+if(!Array.isArray(cq))cq=[];
+const cDB=()=>{const x=localStorage.getItem('lhsL-db')||'';return (/^https:\/\/[\w.-]+\.(firebaseio\.com|firebasedatabase\.app)$/.test(x)?x:DB0).replace(/\/+$/,'')};
+async function sha32(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('').slice(0,32)}
+async function cloudInit(){
+ try{const q=new URLSearchParams(location.search).get('k')||(location.hash.match(/[#&]k=([0-9a-f]{24,64})/)||[])[1];
+  if(q&&/^[0-9a-f]{24,64}$/.test(q)){CK=q;ls.set('-ck',CK);history.replaceState(null,'',location.pathname+(mode?'#'+mode:''))}}catch(e){}
+ if(!CK){try{const ses=JSON.parse(localStorage.getItem('lhsL-ses')||'null');if(ses&&ses.k){CK=await sha32('coffee-caja|'+ses.k);ls.set('-ck',CK)}}catch(e){}}
+ if(!CK)return;
+ /* subir lo de hoy que nunca se subió (ventas hechas antes de conectar) */
+ const up=ls.get('-cup',{});let n=0;for(const s of S.sales)if(!up[s.id]){cq.push([`ventas/${dayOf(s)}/${s.id}`,s]);n++}
+ if(n)ls.set('-cq',cq);
+ cflush();cCheck();
+}
+const cUrl=p=>`${cDB()}/c/${CK}/${p}.json`;
+function cput(p,v){if(!CK)return;cq.push([p,v==null?null:JSON.parse(JSON.stringify(v))]);ls.set('-cq',cq);cflush();renderCloud()}
+async function cflush(){
+ if(cFlushing||!CK)return;cFlushing=true;
+ while(cq.length){const [p,v]=cq[0];
+  try{const r=await fetch(cUrl(p),v==null?{method:'DELETE'}:{method:'PUT',body:JSON.stringify(v)});if(!r.ok)throw new Error(r.status);
+   cq.shift();ls.set('-cq',cq);
+   const m=p.match(/^ventas\/[^/]+\/(.+)$/);if(m){const up=ls.get('-cup',{});if(v==null)delete up[m[1]];else up[m[1]]=1;ls.set('-cup',up)}
+   cState='ok'}
+  catch(e){cFlushing=false;cState='off';renderCloud();setTimeout(cflush,8000);return}}
+ cFlushing=false;renderCloud();
+}
+async function cCheck(){
+ if(!CK)return;
+ try{const r=await fetch(cUrl('ventas/'+ymdL(new Date())));if(!r.ok)throw 0;const o=await r.json()||{};
+  const have=new Set(S.sales.map(s=>s.id)),gone=new Set(cq.filter(([p,v])=>v==null).map(([p])=>p.split('/').pop()));
+  cMissing=Object.values(o).filter(s=>s&&s.id&&!have.has(s.id)&&!gone.has(s.id));cState=cq.length?cState:'ok'}
+ catch(e){cState='off'}
+ renderCloud();
+}
+function cRecover(){
+ const add=cMissing.filter(s=>!S.sales.some(x=>x.id===s.id));
+ S.sales.push(...add);S.sales.sort((a,b)=>(a.at||0)-(b.at||0));
+ const up=ls.get('-cup',{});add.forEach(s=>up[s.id]=1);ls.set('-cup',up);
+ cMissing=[];save();renderAll();toast(`Se recuperaron ${add.length} venta${add.length===1?'':'s'} de la nube`,false);
+}
+function cloudLine(){
+ if(!CK)return 'Sin respaldo en la nube';
+ if(cq.length)return cState==='off'?`☁ Sin internet: ${cq.length} por subir`:`☁ Subiendo ${cq.length}…`;
+ return cState==='off'?'☁ Sin internet':'☁ Ventas respaldadas';
+}
+function renderCloud(){
+ const el=$('#cloudSub');if(el)el.textContent=cloudLine();
+ const b=$('#cloudBox');if(!b)return;
+ if(!CK){b.innerHTML=`<p class="note"><b>Esta caja no tiene respaldo en la nube.</b> Ábrela con el enlace de la caja que está en la libreta de líderes (pestaña Caja) para que cada venta quede guardada también en la nube.</p>`;return}
+ b.innerHTML=`<p class="note">${cq.length?(cState==='off'?`<b>${cq.length} cambio${cq.length===1?'':'s'} esperando internet.</b> Están guardados en este celular y se suben solos cuando vuelva la conexión.`:`Subiendo ${cq.length} a la nube…`):'<b>Todas las ventas están respaldadas en la nube</b> y la libreta de líderes las ve sin pegar nada.'}</p>`+
+  (cMissing.length?`<p class="note"><b>Hay ${cMissing.length} venta${cMissing.length===1?'':'s'} de hoy en la nube que no están en este celular</b> (${fmt(sum(cMissing,s=>+s.amt||0))}).<br><button class="pri" data-act="cRecover" style="width:100%;margin-top:8px">Traerlas a este celular</button></p>`:'');
+}
 let mode=location.hash==='#barra'?'barra':location.hash==='#caja'?'caja':ls.get('-mode','');
 let tab=mode==='barra'?'barra':'vender';
 let pay={m:'e',rec:'',name:'',vaso:''},armed=null,armT,lastSale=null,toastT,resetArmed=false,editing=false,mResetArmed=false;
@@ -308,7 +365,7 @@ function renderAll(){
   const tot=sum(S.sales,s=>s.amt);
   $('#topLab').textContent='Vendido hoy';$('#topBig').style.fontSize='';
   $('#topBig').textContent=fmt(tot);
-  $('#topSub').innerHTML=`<span>Efectivo ${fmt(by('e'))}</span><span>Transferencia ${fmt(by('t'))}</span><span>Fiado ${fmt(by('f'))}</span><span>${act.length} en barra</span>`;
+  $('#topSub').innerHTML=`<span>Efectivo ${fmt(by('e'))}</span><span>Transferencia ${fmt(by('t'))}</span><span>Fiado ${fmt(by('f'))}</span><span>${act.length} en barra</span><span id="cloudSub">${esc(cloudLine())}</span>`;
   renderMenu();renderList();renderReport(tot);
  }else{
   $('#topLab').textContent='Barra';$('#topBig').style.fontSize='clamp(30px,9vw,46px)';
@@ -316,7 +373,7 @@ function renderAll(){
   $('#topBig').textContent=`${nw} por preparar`;
   $('#topSub').innerHTML=`<span>${act.length-nw} preparando</span>`;
  }
- renderBarra();renderFaltan();renderBar();renderConn();
+ renderBarra();renderFaltan();renderBar();renderConn();renderCloud();
 }
 function addFalta(n){n=String(n||'').trim().slice(0,80);if(!n)return;if(FAL.some(f=>f.n.toLowerCase()===n.toLowerCase())){toast(`"${n}" ya está en la lista`,false);return}
  const ev={k:'falta',id:rid(),n,by:me.trim()||(mode==='caja'?'Caja':'Barra'),t:now()};FAL.push({id:ev.id,n,by:ev.by,t:ev.t});saveF();send(ev);renderAll();toast(`Anotado: ${n}`,false)}
@@ -368,16 +425,16 @@ function renderVuelto(){
 }
 function register(){
  const t=cartTotal(),rec=num(pay.rec),sent=sendCart(),bi=barItems();
- const sale={id:rid(),t:now(),amt:t,m:pay.m,items:S.cart.map(c=>(c.q>1?c.q+' ':'')+c.name+(c.who?' para '+c.who:'')).join(', '),lines:S.cart.map(c=>L(c.name,c.p,c.q)),rec:pay.m==='e'&&rec?rec:0};
+ const sale={id:rid(),d:ymdL(new Date()),at:Date.now(),t:now(),amt:t,m:pay.m,items:S.cart.map(c=>(c.q>1?c.q+' ':'')+c.name+(c.who?' para '+c.who:'')).join(', '),lines:S.cart.map(c=>L(c.name,c.p,c.q)),rec:pay.m==='e'&&rec?rec:0};
  if(pay.m==='f')sale.name=pay.name.trim();
  if(bi.length){sale.vaso=bi.map(c=>c.who).join(', ');sale.oids=bi.map(c=>c.oid)}
- S.sales.push(sale);S.cart=[];lastSale=sale.id;pay={m:'e',rec:'',name:'',vaso:''};
+ S.sales.push(sale);cput(`ventas/${sale.d}/${sale.id}`,sale);S.cart=[];lastSale=sale.id;pay={m:'e',rec:'',name:'',vaso:''};
  $('#sheet').hidden=true;save();renderAll();
  toast(`Venta de ${fmt(t)} registrada`+(sent?` · ${sent} a la barra`:'')+(sale.rec>t?` · vuelto ${fmt(sale.rec-t)}`:''),true);
 }
 function toast(msg,undo){$('#tMsg').textContent=msg;$('#undoB').hidden=!undo;$('#toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{$('#toast').hidden=true},7000)}
 function arm(i){armed=i;clearTimeout(armT);armT=setTimeout(()=>{armed=null;renderAll()},3500);renderAll()}
-function delSale(i){const s=S.sales.find(x=>x.id===i);if(s&&s.oids)send({k:'anular',ids:s.oids});else if(s&&s.oid)send({k:'anular',id:s.oid});S.sales=S.sales.filter(x=>x.id!==i)}
+function delSale(i){const s=S.sales.find(x=>x.id===i);if(s)cput(`ventas/${dayOf(s)}/${s.id}`,null);if(s&&s.oids)send({k:'anular',ids:s.oids});else if(s&&s.oid)send({k:'anular',id:s.oid});S.sales=S.sales.filter(x=>x.id!==i)}
 function renderList(){
  const list=[...S.sales].reverse();
  $('#list').innerHTML=list.length?list.map(s=>`<div class="r"><div class="d">${esc(s.items)}${s.name?' · '+esc(s.name):''}${s.vaso?' · vaso: <b>'+esc(s.vaso)+'</b>':''}<div class="mute">${esc(s.t)}${s.rec?` · pagó ${fmt(s.rec)}, vuelto ${fmt(s.rec-s.amt)}`:''}</div></div><button class="tag m-${s.m}" data-act="cyc" data-id="${s.id}">${ML[s.m]}</button><span class="n amt">${fmt(s.amt)}</span><button class="x" data-act="del" data-id="${s.id}" aria-label="Borrar">${armed===s.id?'¿Borrar?':'✕'}</button></div>`).join(''):'<p class="mute">Aún no hay ventas.</p>';
@@ -404,7 +461,7 @@ function importText(txt){
   let items=p.slice(1,-2).join(' · '),name='';const nm=items.match(/^(.*) \(([^)]*)\)$/);if(nm){items=nm[1];name=nm[2]}
   let lines=items.split(', ').map(x=>{const mm=x.match(/^(\d+) (.+)$/);return mm?L(mm[2],0,+mm[1]):L(x,0,1)}).map(l=>({...l,p:priceOf(l.n)}));
   if(lines.some(l=>!l.p)||sum(lines,l=>l.p*l.q)!==amt)lines=null;
-  S.sales.push({id:rid(),t:p[0],amt,m,items,lines,rec:0,...(name?{name}:{})});n++;
+  const sl={id:rid(),d:ymdL(new Date()),t:p[0],amt,m,items,lines,rec:0,...(name?{name}:{})};S.sales.push(sl);cput(`ventas/${sl.d}/${sl.id}`,sl);n++;
  }
  save();return n;
 }
@@ -446,7 +503,7 @@ document.addEventListener('click',e=>{
  const a=b.dataset.act,i=b.dataset.id;
  if(a==='mode'){mode=b.dataset.mode;ls.set('-mode',mode);tab=mode==='barra'?'barra':'vender';if(mode==='barra')keepAwake();renderAll()}
  else if(a==='switch'){mode=mode==='caja'?'barra':'caja';ls.set('-mode',mode);tab=mode==='barra'?'barra':'vender';if(mode==='barra')keepAwake();renderAll();scrollTo(0,0)}
- else if(a==='tab'){tab=b.dataset.tab;renderAll();scrollTo(0,0)}
+ else if(a==='tab'){tab=b.dataset.tab;renderAll();scrollTo(0,0);if(tab==='reporte')cCheck()}
  else if(a==='add')addItem(b.dataset.n,num(b.dataset.p),b.dataset.b==='1');
  else if(a==='manual'){const v=num($('#manual').value);if(v){addItem('Otro',v,false);$('#manual').value=''}}
  else if(a==='clear'){dropLines(S.cart);S.cart=[];save();$('#sheet').hidden=true;renderAll()}
@@ -464,7 +521,7 @@ document.addEventListener('click',e=>{
  else if(a==='rec'){pay.rec=b.dataset.v;$('#rec').value=pay.rec;renderVuelto()}
  else if(a==='reg'&&!b.disabled)register();
  else if(a==='undo'){if(lastSale){delSale(lastSale);lastSale=null;save();renderAll()}$('#toast').hidden=true}
- else if(a==='cyc'){const s=S.sales.find(x=>x.id===i);if(s){s.m=NEXT[s.m];save();renderAll()}}
+ else if(a==='cyc'){const s=S.sales.find(x=>x.id===i);if(s){s.m=NEXT[s.m];cput(`ventas/${dayOf(s)}/${s.id}`,s);save();renderAll()}}
  else if(a==='del'){if(armed===i){delSale(i);armed=null;save();renderAll()}else arm(i)}
  else if(a==='mEdit'){editing=true;renderAll();scrollTo(0,0)}
  else if(a==='mDone'){editing=false;MENU.forEach(g=>g[1]=g[1].filter(([n,p])=>n.trim()&&p));saveMenu();renderAll()}
@@ -475,6 +532,7 @@ document.addEventListener('click',e=>{
  else if(a==='import'){const n=importText($('#imp').value);$('#impMsg').textContent=n?`Se importaron ${n} ventas.`:'No encontré ventas en ese texto. Asegúrate de copiar el reporte completo.';if(n)$('#imp').value='';renderAll()}
  else if(a==='reset'){if(resetArmed){S={sales:[],cart:[]};resetArmed=false;save();renderAll()}else{resetArmed=true;renderAll();setTimeout(()=>{resetArmed=false;renderAll()},4000)}}
  else if(a==='tomar'||a==='listo'||a==='soltar'||a==='volver'){if(a==='tomar'&&!me.trim()){$('#me').focus();toast('Escribe tu nombre arriba para que las demás sepan quién lo está haciendo',false);return}barAct(a,i)}
+ else if(a==='cRecover')cRecover();
  else if(a==='fAdd')addFalta(b.dataset.n);
  else if(a==='fDel'){if(armed===i){armed=null;delFalta([i])}else arm(i)}
  else if(a==='fClear'){if(fClearArmed){fClearArmed=false;delFalta(FAL.map(f=>f.id))}else{fClearArmed=true;renderAll();setTimeout(()=>{fClearArmed=false;renderAll()},4000)}}
@@ -491,6 +549,8 @@ document.addEventListener('input',e=>{
 });
 setInterval(()=>{if(tab==='barra')renderBarra()},30000);
 renderAll();connect();if(mode==='barra')keepAwake();
+if(mode!=='barra')cloudInit();
+window.addEventListener('online',()=>{cflush();cCheck()});
 }
 </script>
 </body></html>
