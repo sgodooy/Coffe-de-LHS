@@ -149,6 +149,12 @@ table.crono thead th:first-child{position:sticky;left:0;z-index:2}
 .cell{width:100%;min-width:118px;min-height:44px;border:0;background:transparent;font-family:var(--hand);font-size:23px;font-weight:700;line-height:1.05;padding:6px}
 .cell:hover{background:var(--paper2)}
 .cell.empty{color:#b9ab98;font-weight:500;font-size:19px}
+.per{cursor:pointer;border-left:5px solid transparent;transition:border-color .15s}
+.per.on{border-left-color:var(--acc);box-shadow:0 0 0 2px var(--acc),0 3px 10px rgba(70,40,15,.14)}
+.combo{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;text-align:left;background:#fff;border:1.5px dashed var(--soft);border-radius:6px;padding:6px 12px}
+.combo b{font-size:23px}.combo:hover{border-style:solid;border-color:var(--ink)}
+.combo.done{background:var(--paper2);border-style:solid}
+@media(min-width:900px){.pal{position:sticky;top:150px;align-self:start;max-height:calc(100vh - 160px);overflow:auto}}
 .tick{width:34px;height:30px;border:1.5px solid #cdbfaa;background:#fff;border-radius:4px;font-family:var(--hand);font-size:26px;line-height:1;color:var(--acc)}
 .tick.on{border-color:var(--acc)}
 .steps{counter-reset:s;display:grid;gap:22px}
@@ -610,33 +616,51 @@ function openColor(k){
 
 /* ---------------- N°3 Compras ---------------- */
 function compDates(){const n=new Date(),a=serviceDates(n.getFullYear(),n.getMonth()),nx=new Date(n.getFullYear(),n.getMonth()+1,1),b=serviceDates(nx.getFullYear(),nx.getMonth());return [...a,...b].filter(k=>k>=today()).slice(0,5)}
+let compWho=null;
 function vCompras(n){
  const ds=compDates();if(!compDate||!ds.includes(compDate))compDate=ds[0];const k=compDate;
  if(!k)return head(n,'Lista de compras')+'<p class="empty">No hay fechas de servicio próximas.</p>';
  const items=getP(`comp/${k}/items`)||{},list=Object.entries(items),inList=new Set(list.map(([,i])=>norm(i.n)));
  const fal=Object.entries(getP('faltan')||{}),inv=getP('inv')||{},low=invItems().filter(x=>(inv[x]?.s||0)>0);
- const serving=[...new Set(ROLES.flatMap(([r])=>roleList(k,r)))],V=vol(),people=[...serving,...V.filter(p=>!serving.includes(p))];
+ const V=vol(),roleOf=p=>ROLES.filter(([r])=>roleList(k,r).includes(p)).map(([,l])=>l).join(', ');
+ const serving=[...new Set(ROLES.flatMap(([r])=>roleList(k,r)))];
+ const extra=Object.keys(getP(`comp/${k}/extra`)||{});
+ const holders=[...new Set(list.map(([,i])=>i.who).filter(Boolean))];
+ const people=[...new Set([...serving,...extra,...holders])];
+ if(compWho&&!people.includes(compWho))compWho=null;
+ if(!compWho)compWho=people.find(p=>!holders.includes(p))||people[0]||null;
+ const mine=w=>list.filter(([,i])=>(i.who||'')===w);
+ const st=x=>{const it=list.find(([,i])=>norm(i.n)===norm(x));return it?(it[1].who?`✓ ${esc(it[1].who)}`:'✓'):'+'};
+ const chip=(x,cls='')=>`<button class="chip ${cls}${inList.has(norm(x))?' on':''}" data-act="cAdd" data-n="${esc(x)}">${st(x)} ${esc(x)}</button>`;
  let h=head(n,'Lista de compras');
  h+=`<div class="row" style="margin-bottom:6px">${ds.map(d=>`<button class="chip${d===k?' on':''}" data-act="compD" data-k="${d}">${esc(dShort(d))}</button>`).join('')}</div>`;
  h+=`<p class="lead">Para el ${esc(dLong(k))}${colorOf(k)?`, dress code <b>${esc(colorOf(k))}</b>`:', sin color todavía'}. Catálogo: <a href="${CANVA}" target="_blank" rel="noopener">Canva</a></p>`;
  h+=`<div class="grid wide"><div>`;
- h+=`<h3 style="margin-top:6px">De Faltan <span class="mute">${fal.length?'toca para pasar a la lista':'nada anotado'}</span></h3><div class="chips">${fal.map(([id,f])=>`<button class="chip${inList.has(norm(f.n))?' on':''}" data-act="cAdd" data-n="${esc(f.n)}">${inList.has(norm(f.n))?'✓ ':'+ '}${esc(f.n)}</button>`).join('')}</div>
-  ${fal.length?`<button class="link" data-act="falClear" style="margin-top:6px">${armed==='fal'?'toca otra vez: ya se compró todo':'limpiar Faltan aquí (no toca la caja)'}</button>`:''}`;
- h+=`<h3>De la bodega <span class="mute">${low.length?'lo que está en amarillo o rojo':'todo en verde'}</span></h3><div class="chips">${low.map(x=>`<button class="chip ${inv[x].s>1?'r':'y'}${inList.has(norm(x))?' on':''}" data-act="cAdd" data-n="${esc(x)}">${inList.has(norm(x))?'✓ ':'+ '}${esc(x)}</button>`).join('')}</div>`;
- h+=`<h3>Combos <span class="mute">lo que siempre va junto, a una sola persona</span></h3><div style="display:grid;gap:8px">${COMBOS.map(([id,t,its,usual])=>{const all=its.every(x=>inList.has(norm(x)));const sug=usual&&V.includes(usual)?usual:'';return `<div class="slip" style="padding:8px 12px"><div class="row" style="gap:8px"><b class="hand" style="font-size:22px">${t}</b><span class="mute" style="flex:1;min-width:140px">${its.map(esc).join(', ')}${sug?` · suele traerlo ${esc(sug)}`:''}</span>
-   ${all?'<span class="pill">en la lista</span>':`<select id="cb-${id}" aria-label="Quién trae ${t}" style="border:0;border-bottom:1.5px dashed var(--soft);background:transparent;max-width:140px"><option value="">— quién —</option>${people.map(p=>`<option${p===sug?' selected':''}>${esc(p)}</option>`).join('')}</select><button class="stamp" data-act="cCombo" data-id="${id}">Agregar</button>`}</div></div>`}).join('')}</div>`;
- h+=`<h3>Otras cosas</h3><div class="chips">${SIEMPRE.map(x=>`<button class="chip${inList.has(norm(x))?' on':''}" data-act="cAdd" data-n="${esc(x)}">${inList.has(norm(x))?'✓ ':'+ '}${esc(x)}</button>`).join('')}</div>
-  <div class="row" style="margin-top:10px"><input class="field" id="cNew" placeholder="Otra cosa, ej. 6 cajas de leche" style="max-width:280px"><button class="stamp" data-act="cAddIn">Agregar</button></div>`;
- h+=`</div><div class="slip ruled" style="--r:.4deg"><h4>Quién trae qué</h4>`;
- if(!list.length)h+=`<p class="empty">Agrega cosas de la izquierda y escoge quién las trae.</p>`;
- else{
-  const groups={};list.forEach(([id,i])=>{(groups[i.who||'']??=[]).push([id,i])});
-  h+=Object.keys(groups).sort((a,b)=>!a?1:!b?-1:a.localeCompare(b,'es')).map(w=>`<div style="margin:8px 0"><div class="hand" style="font-size:24px;font-weight:700">${w?esc(w.toUpperCase()):'<span class="mute">Sin asignar</span>'}</div>
-   ${groups[w].map(([id,i])=>`<div class="row" style="gap:6px"><span style="flex:1">${esc(i.n)}</span><select data-act="cWho" data-id="${id}" aria-label="Quién trae ${esc(i.n)}" style="max-width:150px;border:0;border-bottom:1.5px dashed var(--soft);background:transparent"><option value="">— quién —</option>${people.map(p=>`<option${p===i.who?' selected':''}>${esc(p)}</option>`).join('')}</select><button class="x" data-act="cDel" data-id="${id}" aria-label="Quitar ${esc(i.n)}">✕</button></div>`).join('')}</div>`).join('');
- }
+ h+=`<h3 style="margin-top:6px">1. ¿Quién va? <span class="mute">toca a una persona</span></h3>`;
+ if(!serving.length)h+=`<p class="mute" style="margin-top:0">Todavía no hay nadie en el cronograma de esta fecha. Agrega a mano quién va.</p>`;
+ h+=`<div style="display:grid;gap:10px">${people.map(p=>{const its=mine(p),on=p===compWho;return `<div class="slip per${on?' on':''}" data-act="cPer" data-p="${esc(p)}" role="button" tabindex="0" style="padding:10px 14px">
+   <div class="row" style="gap:8px"><b class="hand" style="font-size:26px">${esc(p)}</b><span class="mute" style="flex:1">${esc(roleOf(p))}</span>${on?'<span class="pill">agregando aquí</span>':''}${!serving.includes(p)&&!its.length?`<button class="x" data-act="cPerDel" data-p="${esc(p)}" aria-label="Quitar a ${esc(p)}">✕</button>`:''}</div>
+   ${its.length?its.map(([id,i])=>`<div class="row" style="gap:6px"><span style="flex:1">${esc(i.n)}</span><button class="x" data-act="cDel" data-id="${id}" aria-label="Quitar ${esc(i.n)}">✕</button></div>`).join(''):`<div class="mute">${on?'Toca abajo lo que va a traer.':'Nada todavía.'}</div>`}</div>`}).join('')}
+  ${mine('').length?`<div class="slip" style="padding:10px 14px"><b class="hand mute" style="font-size:24px">Sin asignar</b>${mine('').map(([id,i])=>`<div class="row" style="gap:6px"><span style="flex:1">${esc(i.n)}</span><select data-act="cWho" data-id="${id}" aria-label="Quién trae ${esc(i.n)}" style="max-width:150px;border:0;border-bottom:1.5px dashed var(--soft);background:transparent"><option value="">— quién —</option>${people.map(p=>`<option>${esc(p)}</option>`).join('')}</select><button class="x" data-act="cDel" data-id="${id}">✕</button></div>`).join('')}</div>`:''}
+  </div>
+  <div class="row" style="margin-top:10px"><select id="cPerNew" aria-label="Agregar persona" style="border:0;border-bottom:1.5px dashed var(--soft);background:transparent;max-width:200px"><option value="">+ otra persona</option>${V.filter(p=>!people.includes(p)).map(p=>`<option>${esc(p)}</option>`).join('')}</select></div>`;
+ h+=`</div><div class="pal">`;
+ h+=`<h3 style="margin-top:6px">2. ${compWho?`Para <span style="color:var(--acc)">${esc(compWho)}</span>`:'Qué hay que comprar'} <span class="mute">${compWho?'toca para agregar':'primero escoge quién va'}</span></h3>`;
+ h+=`<div style="display:grid;gap:7px">${COMBOS.map(([id,t,its,usual])=>{const all=its.every(x=>inList.has(norm(x)));return `<button class="combo${all?' done':''}" data-act="cCombo" data-id="${id}"><b class="hand">${all?'✓ ':'+ '}${t}</b><span class="mute">${its.map(esc).join(', ')}${usual&&V.includes(usual)?` · suele traerlo ${esc(usual)}`:''}</span></button>`}).join('')}</div>`;
+ if(fal.length)h+=`<h4 class="hand" style="font-size:24px;margin:16px 0 6px">De Faltan</h4><div class="chips">${fal.map(([,f])=>chip(f.n)).join('')}</div><button class="link" data-act="falClear" style="margin-top:6px">${armed==='fal'?'toca otra vez: ya se compró todo':'limpiar Faltan aquí (no toca la caja)'}</button>`;
+ if(low.length)h+=`<h4 class="hand" style="font-size:24px;margin:16px 0 6px">De la bodega</h4><div class="chips">${low.map(x=>chip(x,inv[x].s>1?'r':'y')).join('')}</div>`;
+ h+=`<h4 class="hand" style="font-size:24px;margin:16px 0 6px">Otras cosas</h4><div class="chips">${SIEMPRE.map(x=>chip(x)).join('')}</div>
+  <div class="row" style="margin-top:10px"><input class="field" id="cNew" placeholder="Otra cosa, ej. pilas" style="max-width:260px"><button class="stamp" data-act="cAddIn">Agregar</button></div>`;
  h+=`</div></div>`;
  h+=`<h3>Para el grupo</h3><div class="out">${esc(comprasTxt(k))}</div><div class="row" style="margin-top:10px"><button class="stamp solid" data-act="copyComp">Copiar lista</button></div>`;
  return h;
+}
+function compAdd(names){
+ const items=getP(`comp/${compDate}/items`)||{};
+ names.forEach(x=>{const ex=Object.entries(items).find(([,i])=>norm(i.n)===norm(x));
+  if(ex){if(compWho&&ex[1].who!==compWho)put(`comp/${compDate}/items/${ex[0]}/who`,compWho,true)}
+  else put(`comp/${compDate}/items/${rid()}`,compWho?{n:x,who:compWho}:{n:x},true)});
+ render();
 }
 function comprasTxt(k){
  const items=Object.values(getP(`comp/${k}/items`)||{}),g={};items.forEach(i=>{(g[i.who||'Sin asignar']??=[]).push(i.n)});
@@ -803,6 +827,7 @@ function vManual(n){
 }
 
 /* ---------------- acciones ---------------- */
+const e_target_isX=ev=>!!(ev&&ev.target.closest('button,select'))&&ev.target.closest('[data-act]')!==ev.target.closest('.per');
 function act(a,el,ev){
  const d=el.dataset;
  switch(a){
@@ -831,9 +856,11 @@ function act(a,el,ev){
  case 'pickColor':openColor(d.k);break;
  case 'colSet':{const c=d.c!==undefined?d.c:$('#colIn').value.trim();put(`sched/${d.k.slice(0,7)}/d/${d.k}/color`,c||null);$('#sheet').hidden=true;break}
  case 'compD':compDate=d.k;render();break;
- case 'cAdd':{const items=getP(`comp/${compDate}/items`)||{},ex=Object.entries(items).find(([,i])=>norm(i.n)===norm(d.n));if(ex)put(`comp/${compDate}/items/${ex[0]}`,null);else put(`comp/${compDate}/items/${rid()}`,{n:d.n});break}
- case 'cCombo':{const c=COMBOS.find(x=>x[0]===d.id),who=$('#cb-'+d.id).value,items=getP(`comp/${compDate}/items`)||{},have=new Set(Object.values(items).map(i=>norm(i.n)));c[2].filter(x=>!have.has(norm(x))).forEach(x=>put(`comp/${compDate}/items/${rid()}`,who?{n:x,who}:{n:x},true));render();toast(`${c[1]}${who?' para '+who:''} en la lista`);break}
- case 'cAddIn':{const v=$('#cNew').value.trim();if(v)put(`comp/${compDate}/items/${rid()}`,{n:v.slice(0,80)});break}
+ case 'cAdd':{const items=getP(`comp/${compDate}/items`)||{},ex=Object.entries(items).find(([,i])=>norm(i.n)===norm(d.n));if(ex&&(ex[1].who||null)===(compWho||null))put(`comp/${compDate}/items/${ex[0]}`,null);else compAdd([d.n]);break}
+ case 'cPer':if(e_target_isX(ev))break;compWho=d.p;render();if(innerWidth<900)setTimeout(()=>{const p=$('.pal');if(p)window.scrollTo({top:p.getBoundingClientRect().top+scrollY-170,behavior:'smooth'})},40);break;
+ case 'cPerDel':put(`comp/${compDate}/extra/${d.p}`,null);if(compWho===d.p)compWho=null;break;
+ case 'cCombo':{const c=COMBOS.find(x=>x[0]===d.id);compAdd(c[2]);toast(`${c[1]}${compWho?' para '+compWho:''}`);break}
+ case 'cAddIn':{const v=$('#cNew').value.trim();if(v)compAdd([v.slice(0,80)]);break}
  case 'cDel':put(`comp/${compDate}/items/${d.id}`,null);break;
  case 'falClear':if(armed==='fal'){const f=getP('faltan')||{};Object.keys(f).forEach(id=>{put('faltanOff/'+id,true,true);put('faltan/'+id,null,true)});armed=null;render()}else arm('fal');break;
  case 'copyComp':copy(comprasTxt(compDate));break;
@@ -870,6 +897,7 @@ document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet'){$('#sheet').hidden=true;pk=null}});
 document.addEventListener('change',e=>{const el=e.target,a=el.dataset.act;
  if(a==='cWho')put(`comp/${compDate}/items/${el.dataset.id}/who`,el.value||null);
+ else if(el.id==='cPerNew'&&el.value){const p=el.value;put(`comp/${compDate}/extra/${p}`,true,true);compWho=p;render()}
  else if(a==='cajaM'){cajaMonth=el.value;render()}
  else if(a==='dAdd'&&el.value){put(`sched/${el.value.slice(0,7)}/add/${el.value}`,true,true);put(`sched/${el.value.slice(0,7)}/off/${el.value}`,null)}
  else if(el.id==='fileIn'&&el.files[0]){takePhoto(el.files[0]).catch(()=>toast('No pude leer la foto'));el.value=''}});
