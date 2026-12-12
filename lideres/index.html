@@ -251,7 +251,7 @@ table.crono thead th:first-child{position:sticky;left:0;z-index:2}
    - La lista "Faltan" se LEE de la app de caja/barra por ntfy.sh. Nunca se
      escribe en ese canal: esta app no toca la caja.
    ====================================================================== */
-const DB_URL='';
+const DB_URL='https://coffee-de-lhs-default-rtdb.firebaseio.com';
 const NTFY_TOPIC='coffee-iglesia-xl4ja6oq1tb0e9skl6';
 const CANVA='https://canva.link/ahbpbia03z9nvbk';
 const LEADERS=['Nata','Jhonatan','Jennifer'];
@@ -338,7 +338,7 @@ function colorHex(name){const n=norm(name);if(!n)return null;if(COLORS[n])return
 const lum=h=>{const c=h.replace('#','');const [r,g,b]=[0,2,4].map(i=>parseInt(c.substr(i,2),16)/255);return .2126*r+.7152*g+.0722*b};
 
 /* ---------------- datos: libreta compartida ---------------- */
-let DBU=(DB_URL||localStorage.getItem('lhsL-db')||'').replace(/\/+$/,'');
+let DBU=((DB_URL&&!/firebasedatabase\.app/.test(localStorage.getItem('lhsL-db')||'')?DB_URL:localStorage.getItem('lhsL-db'))||DB_URL||'').replace(/\/+$/,'');
 let ses=JSON.parse(localStorage.getItem('lhsL-ses')||'null');
 let D={},outbox=[],es=null,netState='local',loaded=false,ntfy=null;
 const segs=p=>p.split('/').filter(Boolean);
@@ -360,11 +360,19 @@ async function flush(){
   catch(e){flushing=false;netState='off';renderWho();setTimeout(flush,6000);return}}
  flushing=false;renderWho();
 }
+async function fixRegion(){
+ try{const r=await fetch(base()+'/_.json');if(r.ok)return;const t=await r.text();const m=t.match(/https:\/\/[\w.-]+\.firebasedatabase\.app/);
+  if(m&&m[0]!==DBU){DBU=m[0];localStorage.setItem('lhsL-db',DBU);connect()}}catch(e){}
+}
 function connect(){
  if(!DBU){netState='local';loaded=true;return}
+ if(!connect.r){connect.r=1;fixRegion()}
  if(es)es.close();netState='wait';
  es=new EventSource(base()+'.json');
- es.addEventListener('put',e=>{const m=JSON.parse(e.data);if(m.path==='/'){D=m.data&&typeof m.data==='object'?m.data:{};loaded=true;for(const [p,v] of outbox)D=setP(D,p,v)}else D=setP(D,m.path,m.data);netState='ok';saveCache();render()});
+ es.addEventListener('put',e=>{const m=JSON.parse(e.data);if(m.path==='/'){const local=D,upk='lhsL-up-'+ses.k;D=m.data&&typeof m.data==='object'?m.data:{};loaded=true;
+   /* primera vez en la nube: subir lo que ya estaba guardado solo en este equipo */
+   if(!Object.keys(D).length&&local&&Object.keys(local).length&&!localStorage.getItem(upk)){for(const k in local)if(!outbox.some(([p])=>p===k))outbox.push([k,local[k]]);flush()}
+   localStorage.setItem(upk,'1');for(const [p,v] of outbox)D=setP(D,p,v)}else D=setP(D,m.path,m.data);netState='ok';saveCache();render()});
  es.addEventListener('patch',e=>{const m=JSON.parse(e.data);for(const k in m.data)D=setP(D,m.path+'/'+k,m.data[k]);saveCache();render()});
  es.addEventListener('cancel',()=>{netState='deny';renderWho()});
  es.onerror=()=>{if(netState!=='deny'){netState='off';renderWho()}};
