@@ -196,6 +196,15 @@ table.crono thead th:first-child{position:sticky;left:0;z-index:2}
 #sheet{position:fixed;inset:0;z-index:40;background:rgba(40,25,12,.45);display:grid;place-items:end center}
 #sheet .in{width:min(560px,100%);max-height:88vh;overflow:auto;padding:26px 22px 28px;border-radius:4px 4px 0 0}
 @media(min-width:700px){#sheet{place-items:center}#sheet .in{border-radius:4px}}
+#tour{position:fixed;inset:0;z-index:80}
+#tour .hole{position:fixed;border-radius:8px;box-shadow:0 0 0 9999px rgba(35,22,12,.62);transition:all .25s;pointer-events:none}
+#tour .note{position:fixed;width:min(340px,calc(100vw - 28px));background:#fffbe9;padding:16px 18px 14px;box-shadow:0 8px 24px rgba(0,0,0,.35);transform:rotate(-1deg);transition:top .25s,left .25s}
+#tour .note::before{content:"";position:absolute;left:50%;top:-10px;width:90px;height:22px;margin-left:-45px;background:var(--tape);opacity:.85;transform:rotate(2deg)}
+#tour .note h4{margin:2px 0 6px;font-family:var(--hand);font-size:28px;line-height:1.05}
+#tour .note p{margin:0 0 12px;font-size:16px}
+#tour .note .row{justify-content:space-between}
+#tour .pg{font-family:var(--mono);font-size:12px;color:var(--soft)}
+.help{width:28px;height:28px;border-radius:50%;border:1.5px solid #2c1d12;background:transparent;font-family:var(--round);font-weight:600;font-size:16px;line-height:1;padding:0}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%) rotate(-1deg);z-index:60;background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:3px;font-family:var(--hand);font-size:20px;box-shadow:0 6px 18px rgba(0,0,0,.3);max-width:92vw}
 .stain{position:absolute;right:26px;top:18px;width:120px;height:120px;border-radius:50%;border:7px solid rgba(120,70,30,.13);box-shadow:inset 0 0 0 3px rgba(120,70,30,.07);pointer-events:none;transform:rotate(20deg)}
 .stain::after{content:"";position:absolute;inset:14px -8px -6px 10px;border-radius:50%;border:3px solid rgba(120,70,30,.08)}
@@ -442,7 +451,7 @@ function start(){
 }
 let LHS=null;
 async function loadLHS(){try{const r=await fetch('lhs.json?'+Date.now().toString(36).slice(0,-3));if(r.ok){LHS=await r.json();render()}}catch(e){}}
-function openApp(){$('#login').hidden=true;$('#app').hidden=false;connect();listenFaltan();loadLHS();render()}
+function openApp(){$('#login').hidden=true;$('#app').hidden=false;connect();listenFaltan();loadLHS();render();if(!localStorage.getItem('lhsL-tour'))setTimeout(()=>tour(0),700)}
 
 /* ---------------- entrada ---------------- */
 let lg={who:'',other:false};
@@ -474,6 +483,33 @@ async function login(){
  loaded=false;openApp();
 }
 
+/* ---------------- recorrido de bienvenida ---------------- */
+const TOUR=[
+ [null,'Bienvenido a la libreta','Aquí queda en un solo lugar lo que antes andaba regado por el chat. Te muestro en un minuto qué hay en cada pestaña.'],
+ ['.tk[data-t=hoy]','Hoy','Lo urgente del próximo servicio: quién sirve, qué falta comprar, fiados pendientes y cómo quedó la bodega.'],
+ ['.tk[data-t=crono]','Cronograma','Mandas la encuesta al grupo, marcas quién puede y la libreta propone quién va en cada función. Al final lo guardas como foto para WhatsApp.'],
+ ['.tk[data-t=compras]','Compras','Tocas a cada persona que sirve y le asignas lo que trae. Las sugerencias salen de lo que siempre se pide junto.'],
+ ['.tk[data-t=caja]','Caja','Pegas el reporte que sale de la app de caja y queda guardado. Los fiados quedan pendientes hasta que los marques como pagados.'],
+ ['.tk[data-t=bodega]','Bodega','Al cerrar, marcas si hay, hay poco o no hay de lo importante y tomas foto de cada caja. Lo que falte pasa a Compras.'],
+ ['.tk[data-t=vasos]','Vasos','El banco de frases para marcar los vasos. Repartes frases por servicio y puedes pedirle más a Claude.'],
+ ['.tk[data-t=manual]','Manual','Las funciones de cada rol y cómo recibimos a las personas. Se puede editar.'],
+ ['#who','Arriba a la derecha','El próximo servicio, si lo que anotas ya está en la nube y quién está anotando. Con el botón ? vuelves a ver este recorrido.']];
+function tour(i){
+ let T=$('#tour');if(i<0||i>=TOUR.length){if(T)T.remove();localStorage.setItem('lhsL-tour','1');return}
+ if(!T){T=document.createElement('div');T.id='tour';T.innerHTML='<div class="hole"></div><div class="note" role="dialog" aria-live="polite"></div>';document.body.appendChild(T)}
+ const [sel,t,x]=TOUR[i],el=sel&&$(sel),hole=T.querySelector('.hole'),nt=T.querySelector('.note');
+ nt.innerHTML=`<h4>${t}</h4><p>${x}</p><div class="row"><button class="link" data-tour="-1">${i===TOUR.length-1?'':'saltar'}</button><span class="pg">${i+1} / ${TOUR.length}</span><span class="row" style="gap:6px">${i?`<button class="stamp" data-tour="${i-1}">Atrás</button>`:''}<button class="stamp solid" data-tour="${i+1>=TOUR.length?-1:i+1}">${i+1>=TOUR.length?'Listo':'Siguiente'}</button></span></div>`;
+ nt.querySelectorAll('[data-tour]').forEach(b=>b.onclick=()=>tour(+b.dataset.tour));
+ const place=()=>{const W=innerWidth,H=innerHeight,nw=nt.offsetWidth,nh=nt.offsetHeight;
+  if(!el){hole.style.cssText='left:50%;top:40%;width:0;height:0';nt.style.left=(W-nw)/2+'px';nt.style.top=Math.max(20,(H-nh)/2)+'px';return}
+  const r=el.getBoundingClientRect(),m=6;hole.style.cssText=`left:${r.left-m}px;top:${r.top-m}px;width:${r.width+2*m}px;height:${r.height+2*m}px`;
+  let top=r.bottom+18;if(top+nh>H-10)top=Math.max(10,r.top-nh-18);
+  nt.style.left=Math.min(W-nw-14,Math.max(14,r.left+r.width/2-nw/2))+'px';nt.style.top=top+'px'};
+ if(el){window.scrollTo({top:0});el.scrollIntoView({block:'nearest',inline:'center'});setTimeout(place,260)}
+ place();T.onclick=e=>{if(e.target===T)place()};
+}
+addEventListener('resize',()=>{const T=$('#tour');if(T){const n=T.querySelector('.pg');if(n)tour(+n.textContent.split('/')[0]-1)}});
+
 /* ---------------- encabezado y riel ---------------- */
 function renderWho(){
  if(!ses||$('#app').hidden)return;
@@ -481,7 +517,8 @@ function renderWho(){
  const st={ok:['ok','En la nube'],wait:['wait','Conectando…'],off:['off','Sin conexión, guardo y envío luego'],deny:['off','La nube no dio permiso'],local:['wait','Solo en este equipo']}[netState]||['wait',''];
  $('#who').innerHTML=`${k?`<span class="next"><span class="swatch"></span>${esc(dShort(k))}${c?' · '+esc(c):''}</span>`:''}
   <span><span class="dot ${st[0]}"></span>${esc(st[1])}${outbox.length&&DBU?` (${outbox.length})`:''}</span>
-  <span>anota <b>${esc(ses.who)}</b> <button class="link" data-act="logout">cambiar</button></span>`;
+  <span>anota <b>${esc(ses.who)}</b> <button class="link" data-act="logout">cambiar</button></span>
+  <button class="help" data-act="tour" title="Cómo se usa" aria-label="Cómo se usa la libreta">?</button>`;
 }
 function counts(){
  const fal=Object.keys(getP('faltan')||{}).length;
@@ -920,6 +957,7 @@ function act(a,el,ev){
  case 'lgOther':lg={who:'',other:true};showLogin();setTimeout(()=>$('#lgName')?.focus(),30);break;
  case 'lgGo':login();break;
  case 'logout':localStorage.removeItem('lhsL-ses');ses=null;if(es)es.close();if(ntfy)ntfy.close();D={};outbox=[];lg={who:'',other:false};showLogin();break;
+ case 'tour':tour(0);break;
  case 'tab':tab=d.t;localStorage.setItem('lhsL-tab',tab);render();window.scrollTo({top:0});break;
  case 'goEnc':goEnc();break;
  case 'close':$('#sheet').hidden=true;pk=null;break;
