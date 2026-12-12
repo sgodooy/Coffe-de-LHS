@@ -364,7 +364,9 @@ const lum=h=>{const c=h.replace('#','');const [r,g,b]=[0,2,4].map(i=>parseInt(c.
 
 /* ---------------- datos: libreta compartida ---------------- */
 let DBU=((DB_URL&&!/firebasedatabase\.app/.test(localStorage.getItem('lhsL-db')||'')?DB_URL:localStorage.getItem('lhsL-db'))||DB_URL||'').replace(/\/+$/,'');
-let ses=JSON.parse(localStorage.getItem('lhsL-ses')||'null');
+/* sin clave: todos usan la misma libreta (antes era sha256('coffee-lhs|'+clave); se fija la del equipo para no mover datos ni el respaldo de la caja) */
+const TEAM_K='b013211ae6c8f9318c9f945d7f2f37a4';
+let ses=JSON.parse(localStorage.getItem('lhsL-ses')||'null');if(ses&&ses.k!==TEAM_K){ses.k=TEAM_K;localStorage.setItem('lhsL-ses',JSON.stringify(ses))}
 let D={},outbox=[],es=null,netState='local',loaded=false,ntfy=null;
 const segs=p=>p.split('/').filter(Boolean);
 function getP(p){let o=D;for(const s of segs(p)){if(o==null||typeof o!=='object')return undefined;o=o[s]}return o}
@@ -513,8 +515,6 @@ function showLogin(){
   <h1>¿Quién anota hoy?</h1>
   <div class="names">${LEADERS.map(n=>`<button class="nm${lg.who===n&&!lg.other?' on':''}" data-act="lgWho" data-n="${esc(n)}">${esc(n)}</button>`).join('')}<button class="nm${lg.other?' on':''}" data-act="lgOther">Otra persona</button></div>
   ${lg.other?`<input class="field" id="lgName" placeholder="Tu nombre" value="${esc(lg.who)}">`:''}
-  <label class="lb" for="lgKey">Clave del equipo</label>
-  <input class="field" id="lgKey" type="password" autocomplete="current-password" placeholder="La misma para los tres">
   ${DB_URL?'':`<details style="margin-top:14px"><summary class="mute">Conexión de la nube</summary>
    <label class="lb" for="lgDb">Dirección de Firebase</label><input class="field" id="lgDb" placeholder="https://…firebasedatabase.app" value="${esc(DBU)}">
    <p class="mute">Si la dejas vacía, la libreta se guarda solo en este equipo.</p></details>`}
@@ -523,12 +523,10 @@ function showLogin(){
  </div>`;
 }
 async function login(){
- const who=(lg.other?($('#lgName')?.value||''):lg.who).trim(),key=$('#lgKey').value.trim();
+ const who=(lg.other?($('#lgName')?.value||''):lg.who).trim();
  if(!who){$('#lgErr').textContent='Escoge tu nombre.';return}
- if(key.length<4){$('#lgErr').textContent='La clave debe tener al menos 4 letras o números.';return}
  if(!DB_URL&&$('#lgDb')){const v=$('#lgDb').value.trim().replace(/\/+$/,'');if(v&&!/^https:\/\/[\w.-]+\.(firebaseio\.com|firebasedatabase\.app)$/.test(v)){$('#lgErr').textContent='Esa dirección no parece de Firebase.';return}DBU=v;localStorage.setItem('lhsL-db',v)}
- const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('coffee-lhs|'+key.toLowerCase()));
- const k=[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('').slice(0,32);
+ const k=TEAM_K;
  ses={k,who};localStorage.setItem('lhsL-ses',JSON.stringify(ses));
  try{D=JSON.parse(localStorage.getItem(ck())||'{}');outbox=JSON.parse(localStorage.getItem(ck()+'-out')||'[]')}catch(e){D={};outbox=[]}
  loaded=false;openApp();
@@ -602,7 +600,7 @@ function vHoy(n){
  const nm=new Date(new Date().getFullYear(),new Date().getMonth()+1,1),nmk=mkey(nm.getFullYear(),nm.getMonth()),nmSched=getP('sched/'+nmk);
  const dayN=new Date().getDate();
  let h=head(n,'Lo de hoy');
- if(DBU&&loaded&&!Object.keys(D).length)h+=`<div class="banner">Esta libreta está vacía. Si ya la venían usando, revisa la clave (<button class="link" data-act="logout">entrar de nuevo</button>). Si es la primera vez, arranca por el cronograma.</div>`;
+ if(DBU&&loaded&&!Object.keys(D).length)h+=`<div class="banner">La libreta todavía está vacía. Arranca por el cronograma.</div>`;
  if(!DBU)h+=`<div class="banner">Por ahora todo se guarda solo en este equipo. Cuando conectemos la nube, los tres líderes verán lo mismo en el computador y en el celular.</div>`;
  h+=`<div class="grid">`;
  if(k){const c=colorOf(k);h+=`<div class="slip ruled" style="--r:-.6deg"><h4><span class="swatch"></span>${esc(cap(dLong(k)))}</h4>
