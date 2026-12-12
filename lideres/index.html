@@ -786,7 +786,7 @@ function vVasos(n){
  const n7=all.filter(([,f])=>fits(f.t)===7).length,n9=all.filter(([,f])=>fits(f.t)===9).length;
  let h=head(n,'Vasos con mensaje');
  h+=`<p class="lead">Mensajes que se sientan como un abrazo, para cualquiera que llegue, haya ido o no a una iglesia. Vaso de 7 oz: hasta 7 palabras. Vaso de 9 oz: hasta 11.</p>`;
- h+=`<div class="grid"><div class="slip ruled" style="--r:-.5deg"><h4>Temática</h4><input class="field" id="tema" value="${esc(tema)}" placeholder="Ej. Mayor que mi realidad es Tu Verdad"><div class="row" style="margin-top:8px"><button class="stamp" data-act="temaSave">Guardar temática</button></div></div>
+ h+=`<div class="grid"><div class="slip ruled" style="--r:-.5deg"><h4>Temática</h4><input class="field" id="tema" value="${esc(tema)}" placeholder="La temática del año, ej. Mayor que mi realidad es Tu Verdad (2026)"><div class="row" style="margin-top:8px"><button class="stamp" data-act="temaSave">Guardar temática</button></div></div>
   <div class="slip" style="--r:.5deg"><h4>Por servicio</h4>
   <div class="kv"><span class="k">Paquetes 7 oz</span><span class="dots"></span><span class="v"><button class="x" data-act="pk7" data-d="-1">−</button> ${p7} <button class="x" data-act="pk7" data-d="1">+</button></span></div>
   <div class="kv"><span class="k">Paquetes 9 oz</span><span class="dots"></span><span class="v"><button class="x" data-act="pk9" data-d="-1">−</button> ${p9} <button class="x" data-act="pk9" data-d="1">+</button></span></div>
@@ -833,7 +833,7 @@ function aiPrompt(){
 Contexto:
 ${CONTEXTO}
 
-${tema?`Temática de este momento: ${tema}.\n`:''}
+${tema?`Temática del año o la serie (la temática cambia cada año): ${tema}.\n`:''}
 Lineamientos (obligatorios):
 ${guia()}
 
@@ -862,7 +862,7 @@ const GUIA0=`- Cada frase tiene que ser verdad según la Biblia (una promesa, un
 - No usar frases como "Dios tiene el control" ni parecidas.
 - Las recibe cualquier persona, haya ido o no a una iglesia: que se sientan como un abrazo o un mensaje de aliento y amor, sin palabras de iglesia difíciles.
 - Español de Colombia, cálido y sencillo. Se vale decirle "Papá" a Dios.`;
-const CONTEXTO=`LHSCOL ("La Casita") es una comunidad cristiana no tradicional en Manizales, Colombia. Su lema: "Un lugar donde puedes pertenecer, incluso antes de creer". Existe para que personas reales se acerquen a Dios sin sentirse juzgadas, presionadas, excluidas ni cargadas de religiosidad pesada; cree en una fe práctica y cercana. En LHSCOL el Coffee no es solo una cafetería: es hospitalidad, pausa, cercanía y conversación ("Tómate un café con alguien"). Cada taza debe saber al calor del hogar del Padre. Temporada 2026: "Mayor que mi realidad es Tu Verdad" (caminando sobre las verdades del Padre; renovación de la mente: mirar lo que vivimos desde la Verdad del Padre y no desde el miedo).`;
+const CONTEXTO=`LHSCOL ("La Casita") es una comunidad cristiana no tradicional en Manizales, Colombia. Su lema: "Un lugar donde puedes pertenecer, incluso antes de creer". Existe para que personas reales se acerquen a Dios sin sentirse juzgadas, presionadas, excluidas ni cargadas de religiosidad pesada; cree en una fe práctica y cercana. En LHSCOL el Coffee no es solo una cafetería: es hospitalidad, pausa, cercanía y conversación ("Tómate un café con alguien"). Cada taza debe saber al calor del hogar del Padre.`;
 const guia=()=>getP('vasos/guia')??GUIA0;
 /* ---------------- N°7 Manual ---------------- */
 let mEdit=null;
