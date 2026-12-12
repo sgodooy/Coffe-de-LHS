@@ -438,7 +438,9 @@ function start(){
  if(!ses){showLogin();return}
  openApp();
 }
-function openApp(){$('#login').hidden=true;$('#app').hidden=false;connect();listenFaltan();render()}
+let LHS=null;
+async function loadLHS(){try{const r=await fetch('lhs.json?'+Date.now().toString(36).slice(0,-3));if(r.ok){LHS=await r.json();render()}}catch(e){}}
+function openApp(){$('#login').hidden=true;$('#app').hidden=false;connect();listenFaltan();loadLHS();render()}
 
 /* ---------------- entrada ---------------- */
 let lg={who:'',other:false};
@@ -538,6 +540,8 @@ function vCrono(n){
  const {y,m}=cur,ds=serviceDates(y,m),mk=mkey(y,m),V=vol(),av=k=>dayOf(k).av||{};
  let h=head(n,`Cronograma de ${MES[m]}`,`<button class="stamp" data-act="mPrev">‹</button><span class="hand" style="font-size:26px">${cap(MES[m])} ${y}</span><button class="stamp" data-act="mNext">›</button>`);
  h+=`<p class="lead">Servicio en domingo, o en viernes cuando el lunes es festivo. Las fechas salen solas con los festivos de Colombia; puedes agregar o quitar alguna.</p>`;
+ const evs=((LHS&&LHS.eventos)||[]).filter(e=>e&&/^\d{4}-\d\d-\d\d$/.test(e.fecha)&&e.fecha.startsWith(mk)&&e.fecha>=today());
+ if(evs.length)h+=`<div class="banner"><b>La página de LHS anuncia:</b>${evs.map(e=>`<div class="row" style="margin-top:6px"><span style="flex:1">${esc(e.nombre)} · ${esc(dShort(e.fecha))}${e.hora?' · '+esc(e.hora):''}${e.color?' · '+esc(e.color):''}</span>${ds.includes(e.fecha)?'<span class="pill">ya está en las fechas</span>':`<button class="stamp" data-act="evAdd" data-k="${esc(e.fecha)}" data-c="${esc(e.color||'')}">Agregar fecha</button>`}</div>`).join('')}<div class="mute" style="margin-top:6px">Si ese fin de semana no hay experiencia el domingo, quita el domingo con la ✕.</div></div>`;
  h+=`<div class="steps">`;
  /* paso 1: encuesta */
  h+=`<section class="step" id="encuesta"><h3>Encuesta para WhatsApp</h3>
@@ -786,7 +790,8 @@ function vVasos(n){
  const n7=all.filter(([,f])=>fits(f.t)===7).length,n9=all.filter(([,f])=>fits(f.t)===9).length;
  let h=head(n,'Vasos con mensaje');
  h+=`<p class="lead">Mensajes que se sientan como un abrazo, para cualquiera que llegue, haya ido o no a una iglesia. Vaso de 7 oz: hasta 7 palabras. Vaso de 9 oz: hasta 11.</p>`;
- h+=`<div class="grid"><div class="slip ruled" style="--r:-.5deg"><h4>Temática</h4><input class="field" id="tema" value="${esc(tema)}" placeholder="La temática del año, ej. Mayor que mi realidad es Tu Verdad (2026)"><div class="row" style="margin-top:8px"><button class="stamp" data-act="temaSave">Guardar temática</button></div></div>
+ const lt=LHS&&LHS.tematica&&norm(LHS.tematica)!==norm(tema)?LHS.tematica:'';
+ h+=`<div class="grid"><div class="slip ruled" style="--r:-.5deg"><h4>Temática</h4>${lt?`<div class="banner" style="margin-bottom:8px">Según la página de LHS: <b>${esc(lt)}</b>${LHS.tematica_anio?' ('+esc(LHS.tematica_anio)+')':''} <button class="stamp" data-act="temaLHS">Usar</button></div>`:''}<input class="field" id="tema" value="${esc(tema)}" placeholder="La temática del año, ej. Mayor que mi realidad es Tu Verdad (2026)"><div class="row" style="margin-top:8px"><button class="stamp" data-act="temaSave">Guardar temática</button></div></div>
   <div class="slip" style="--r:.5deg"><h4>Por servicio</h4>
   <div class="kv"><span class="k">Paquetes 7 oz</span><span class="dots"></span><span class="v"><button class="x" data-act="pk7" data-d="-1">−</button> ${p7} <button class="x" data-act="pk7" data-d="1">+</button></span></div>
   <div class="kv"><span class="k">Paquetes 9 oz</span><span class="dots"></span><span class="v"><button class="x" data-act="pk9" data-d="-1">−</button> ${p9} <button class="x" data-act="pk9" data-d="1">+</button></span></div>
@@ -891,6 +896,7 @@ function act(a,el,ev){
  case 'close':$('#sheet').hidden=true;pk=null;break;
  case 'mPrev':case 'mNext':{const x=new Date(cur.y,cur.m+(a==='mNext'?1:-1),1);cur={y:x.getFullYear(),m:x.getMonth()};render();break}
  case 'dOff':put(`sched/${d.k.slice(0,7)}/off/${d.k}`,true);put(`sched/${d.k.slice(0,7)}/add/${d.k}`,null);break;
+ case 'evAdd':{const k=d.k;put(`sched/${k.slice(0,7)}/add/${k}`,true,true);put(`sched/${k.slice(0,7)}/off/${k}`,null,true);if(d.c&&!colorOf(k))put(`sched/${k.slice(0,7)}/d/${k}/color`,d.c,true);render();toast('Fecha agregada');break}
  case 'dReset':put(`sched/${mkey(cur.y,cur.m)}/off`,null);break;
  case 'copyEnc':copy(encuestaTxt(cur.y,cur.m,serviceDates(cur.y,cur.m)));break;
  case 'copyCrono':copy(cronoTxt(cur.y,cur.m,serviceDates(cur.y,cur.m)));break;
@@ -927,6 +933,7 @@ function act(a,el,ev){
  case 'invDel':put('invItems',Object.fromEntries(invItems().filter(x=>x!==d.n).map(x=>[rid(),x])));break;
  case 'invAdd':{const v=$('#invNew').value.trim().replace(/[.#$\[\]\/]/g,'');if(v&&!invItems().includes(v))put('invItems',Object.fromEntries([...invItems(),v].map(x=>[rid(),x])));break}
  case 'photo':photoSlot=+d.i;$('#fileIn').click();break;
+ case 'temaLHS':put('tema',LHS.tematica);toast('Temática actualizada');break;
  case 'temaSave':put('tema',$('#tema').value.trim()||null);toast('Temática guardada');break;
  case 'pk7':case 'pk9':{const k='vasos/p'+a.slice(2),v=Math.max(0,Math.min(8,+(getP(k)??2)+ +d.d));put(k,v);break}
  case 'vPlan':vPlan();break;
