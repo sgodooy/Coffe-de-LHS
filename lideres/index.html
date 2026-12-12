@@ -803,6 +803,12 @@ function vVasos(n){
   <div class="mute">${(p7+p9)*50} vasos por marcar (${p7*50} de 7 oz y ${p9*50} de 9 oz)</div>
   <div class="row" style="margin-top:8px"><button class="stamp solid" data-act="vPlan">Repartir frases</button></div></div></div>`;
  h+=`<div id="vplan"></div>`;
+ h+=`<h3>Escribir una nueva</h3><div class="row"><input class="field" id="fNew" placeholder="Escribe la frase" style="max-width:520px" data-act="fCount"><span id="fCnt" class="mono mute"></span><button class="stamp" data-act="fAdd">Guardar</button></div>`;
+ h+=`<h3>Banco de frases <span class="mute">${all.length} · ${n7} caben en 7 oz · ${n9} solo en 9 oz</span></h3>
+  <div class="chips" style="margin-bottom:12px">${[['all','Todas'],['7','7 oz'],['9','Solo 9 oz'],['fav','Favoritas'],...(tema?[['tema','De la temática']]:[])].map(([v,l])=>`<button class="chip${vFilter===v?' on':''}" data-act="vf" data-v="${v}">${l}</button>`).join('')}</div>
+  <div class="cups">${show.map(([id,f])=>{const z=fits(f.t);return `<div class="vcup${z===7?' s7':''}${z?'':' bad'}${f.fav?' fav':''}"><div class="acts"><button data-act="fFav" data-id="${id}" title="Favorita">${f.fav?'★':'☆'}</button><button data-act="fDel" data-id="${id}" title="Borrar">${armed===id?'¿?':'✕'}</button></div>
+   <div class="f">${esc(f.t)}</div><div class="meta">${words(f.t)} palabras · ${z===7?'<span class="sz">7 oz</span><span class="sz">9 oz</span>':z===9?'<span class="sz">9 oz</span>':'no cabe'}${f.tema?' · '+esc(f.tema):''}${f.ref?'<br>'+esc(f.ref):''}</div></div>`}).join('')||'<p class="empty">Nada con este filtro.</p>'}</div>`;
+ if(ideas.length)h+=`<h3>Ideas nuevas <span class="mute">toca + para pasarlas al banco</span></h3><div class="chips">${ideas.map(([t,ref])=>`<span class="chip">${esc(t)} <span class="mono mute">${words(t)}${ref?' · '+esc(ref):''}</span> <button class="x" style="color:var(--green)" data-act="idea" data-t="${esc(t)}" data-ref="${esc(ref)}" aria-label="Agregar">+</button><button class="x" data-act="ideaNo" data-t="${esc(t)}" aria-label="Descartar">✕</button></span>`).join('')}</div>`;
  h+=`<h3>Pedir frases a Claude</h3><div class="slip ruled" style="--r:-.3deg">
   <div class="row"><span>Quiero</span><input class="field" id="aiN" inputmode="numeric" value="20" style="width:60px;text-align:center"><span>frases</span><span class="mute">${tema?'sobre "'+esc(tema)+'"':'(sin temática; puedes poner una arriba)'}</span></div>
   <div class="row" style="margin-top:10px"><button class="stamp solid" data-act="aiAsk">1. Copiar pedido y abrir Claude</button><span class="mute">Si Claude no trae el texto escrito, pégalo tú con "pegar".</span></div>
@@ -812,12 +818,6 @@ function vVasos(n){
   <label class="lb" for="aiIn">2. Pega aquí lo que respondió Claude</label>
   <textarea class="note" id="aiIn" placeholder="Una frase por línea"></textarea>
   <div class="row" style="margin-top:8px"><button class="stamp" data-act="aiAdd">3. Pasar al banco</button><span id="aiMsg" class="mute"></span></div></div>`;
- h+=`<h3>Escribir una nueva</h3><div class="row"><input class="field" id="fNew" placeholder="Escribe la frase" style="max-width:520px" data-act="fCount"><span id="fCnt" class="mono mute"></span><button class="stamp" data-act="fAdd">Guardar</button></div>`;
- h+=`<h3>Banco de frases <span class="mute">${all.length} · ${n7} caben en 7 oz · ${n9} solo en 9 oz</span></h3>
-  <div class="chips" style="margin-bottom:12px">${[['all','Todas'],['7','7 oz'],['9','Solo 9 oz'],['fav','Favoritas'],...(tema?[['tema','De la temática']]:[])].map(([v,l])=>`<button class="chip${vFilter===v?' on':''}" data-act="vf" data-v="${v}">${l}</button>`).join('')}</div>
-  <div class="cups">${show.map(([id,f])=>{const z=fits(f.t);return `<div class="vcup${z===7?' s7':''}${z?'':' bad'}${f.fav?' fav':''}"><div class="acts"><button data-act="fFav" data-id="${id}" title="Favorita">${f.fav?'★':'☆'}</button><button data-act="fDel" data-id="${id}" title="Borrar">${armed===id?'¿?':'✕'}</button></div>
-   <div class="f">${esc(f.t)}</div><div class="meta">${words(f.t)} palabras · ${z===7?'<span class="sz">7 oz</span><span class="sz">9 oz</span>':z===9?'<span class="sz">9 oz</span>':'no cabe'}${f.tema?' · '+esc(f.tema):''}${f.ref?'<br>'+esc(f.ref):''}</div></div>`}).join('')||'<p class="empty">Nada con este filtro.</p>'}</div>`;
- if(ideas.length)h+=`<h3>Ideas nuevas <span class="mute">toca + para pasarlas al banco</span></h3><div class="chips">${ideas.map(([t,ref])=>`<span class="chip">${esc(t)} <span class="mono mute">${words(t)}${ref?' · '+esc(ref):''}</span> <button class="x" style="color:var(--green)" data-act="idea" data-t="${esc(t)}" data-ref="${esc(ref)}" aria-label="Agregar">+</button><button class="x" data-act="ideaNo" data-t="${esc(t)}" aria-label="Descartar">✕</button></span>`).join('')}</div>`;
  return h;
 }
 function vPlan(){
