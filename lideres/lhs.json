@@ -1,16 +1,9 @@
 {
   "fuente": "https://lhscolweb.netlify.app/links/",
-  "actualizado": "2026-12-18",
-  "tematica": "Mayor que mi realidad es Tu Verdad",
-  "tematica_anio": 2026,
+  "actualizado": "2026-12-21",
+  "tematica": "Una vida a todo color",
+  "tematica_anio": 2027,
   "eventos": [
-    {
-      "fecha": "2026-12-12",
-      "nombre": "Noche Blanca",
-      "hora": "7:00 p. m.",
-      "lugar": "Auditorio Fundación Batuta",
-      "color": "Blanco con toque rojo"
-    },
     {
       "fecha": "2026-12-19",
       "nombre": "Visión 2027",
@@ -21,7 +14,7 @@
   ],
   "receso": {
     "desde": "2026-12-20",
-    "hasta": "2027-01-11",
+    "hasta": "2027-01-23",
     "nota": "Vacaciones de fin de año"
   }
 }
