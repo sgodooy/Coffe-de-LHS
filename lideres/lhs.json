@@ -1,6 +1,6 @@
 {
   "fuente": "https://lhscolweb.netlify.app/links/",
-  "actualizado": "2026-12-21",
+  "actualizado": "2026-12-24",
   "tematica": "Una vida a todo color",
   "tematica_anio": 2027,
   "eventos": [
@@ -10,6 +10,20 @@
       "hora": "6:00 a 9:00 p. m.",
       "lugar": "Auditorio Fundación Batuta",
       "color": "Opcional: color sugerido en la boleta (coral, mostaza, verde, turquesa o lila)"
+    },
+    {
+      "fecha": "2027-01-20",
+      "nombre": "Todos a la Mesa",
+      "hora": "7:00 p. m.",
+      "lugar": "Pasión del Cielo, Edificio Capitalia",
+      "color": ""
+    },
+    {
+      "fecha": "2027-01-24",
+      "nombre": "El regreso",
+      "hora": "10:00 a. m.",
+      "lugar": "",
+      "color": ""
     }
   ],
   "receso": {
