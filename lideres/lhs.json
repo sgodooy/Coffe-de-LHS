@@ -1,16 +1,9 @@
 {
   "fuente": "https://lhscolweb.netlify.app/links/",
-  "actualizado": "2026-12-24",
+  "actualizado": "2026-12-28",
   "tematica": "Una vida a todo color",
   "tematica_anio": 2027,
   "eventos": [
-    {
-      "fecha": "2026-12-19",
-      "nombre": "Visión 2027",
-      "hora": "6:00 a 9:00 p. m.",
-      "lugar": "Auditorio Fundación Batuta",
-      "color": "Opcional: color sugerido en la boleta (coral, mostaza, verde, turquesa o lila)"
-    },
     {
       "fecha": "2027-01-20",
       "nombre": "Todos a la Mesa",
